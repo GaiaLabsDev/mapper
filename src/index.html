@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GaiaLabs map viewer</title>
+<meta name="description" content="Open your own SNES ROM and look at its scenes: the maps, the metatiles, the tiles and the colors, as the game puts them together. The ROM stays on your device.">
+<link rel="icon" href="theme/favicon.ico" sizes="48x48"><link rel="icon" href="theme/favicon-32x32.png" type="image/png"><link rel="apple-touch-icon" href="theme/apple-touch-icon.png">
+<script src="theme/early.js"></script>
+<link rel="stylesheet" href="theme/theme.css">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="main.js">
+<script type="module" src="theme/theme.js"></script>
+</head>
+<body>
+<div id="page" data-state="start">
+<header class="gl-bar">
+  <h1><a href="../"><img src="theme/logo.svg" width="165" height="30" alt="GaiaLabs, main site"></a> <span>Map viewer</span></h1>
+  <p id="game"><b id="title"></b></p>
+  <div id="tools" class="gl-deep">
+    <input type="file" id="file2" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button quiet small" for="file2">Open a ROM</label>
+    <a class="gl-button quiet small" href="#" id="home">Your ROMs</a>
+    <label class="theme">Theme <select data-gl-picker><option value="auto">Like my computer</option><option value="harbor">Harbor</option><option value="shoreline">Shoreline</option><option value="night">Night shift</option></select></label>
+  </div>
+</header>
+<main>
+  <section id="start" class="gl-deep" aria-labelledby="start-title">
+    <div class="gl-window game gl-deep">
+      <h2 id="start-title">Look at the scenes of your own SNES ROM</h2>
+      <p>Open a ROM and see each scene as the game puts it together: its maps, metatiles, tiles and colors. This works for the games whose map in GaiaLabs describes its scenes.</p>
+      <p id="message" role="status"></p>
+      <p class="gl-actions"><input type="file" id="file" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button" for="file">Open a ROM</label></p>
+      <p class="fine">Or drop a file anywhere on this page. The ROM stays on your device: nothing of it is uploaded.</p>
+      <div id="shelf" hidden><h3>Your ROMs in this browser</h3><p class="fine">The GaiaLabs tools on this site share this list.</p><ul></ul></div>
+      <p class="fine">No ROMs are provided here. GaiaLabs is a fan project, not affiliated with the rights holders of the games. The maps come from <a href="https://github.com/GaiaLabsDev/gaia-games">gaia-games</a>.</p>
+    </div>
+  </section>
+  <div id="work" hidden>
+    <nav id="scenes" aria-label="Scenes">
+      <label for="filter">Scenes <span id="count" class="fine"></span></label>
+      <input id="filter" type="search" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-controls="scene">
+      <select id="scene" size="12" aria-label="Scene"></select>
+      <p class="gl-actions"><button type="button" class="gl-button quiet small" id="keep" hidden>Keep a copy in this browser</button></p>
+      <p id="kept" class="fine" role="status"></p>
+    </nav>
+    <section id="view" class="gl-deep" aria-labelledby="scene-name" aria-busy="false">
+      <div id="bar">
+        <h2 id="scene-name"></h2>
+        <fieldset id="layers"><legend>Show</legend>
+          <label><input type="checkbox" id="layer1" checked> Layer 1</label>
+          <label><input type="checkbox" id="layer2" checked> Layer 2</label>
+        </fieldset>
+        <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="fit">Whole map</button><span id="zoom" aria-hidden="true"></span></div>
+      </div>
+      <canvas id="stage" tabindex="0" role="application" aria-label="Map of the scene. Arrow keys move the selected cell; plus and minus zoom. The same is under Details as text." aria-describedby="about cell-text"></canvas>
+      <p id="about" role="status"></p>
+    </section>
+    <aside id="panel" aria-label="Details">
+      <details open id="d-cell"><summary>Selected cell</summary><p id="cell-text" class="fine">Click a cell of the map, or move with the arrow keys while the map has the focus.</p><div class="scroll"><table id="cell"></table></div></details>
+      <details open id="d-blocks"><summary>Metatiles</summary>
+        <p><label>Of <select id="blocks-layer"><option value="1">Layer 1</option><option value="2">Layer 2</option></select></label></p>
+        <p id="blocks-text" class="fine"></p><div class="scroll"><canvas id="blocks" class="sheet" role="img" aria-labelledby="blocks-text"></canvas></div></details>
+      <details id="d-tiles"><summary>Tiles</summary>
+        <p><label>For <select id="tiles-kind"><option value="bg">The background</option><option value="sprites">Sprites</option></select></label> <label>Palette row <select id="tiles-row"></select></label></p>
+        <p id="tiles-text" class="fine"></p><div class="scroll"><canvas id="tiles" class="sheet" role="img" aria-labelledby="tiles-text"></canvas></div></details>
+      <details id="d-colors"><summary>Colors</summary>
+        <p id="colors-text" class="fine"></p><canvas id="colors" class="sheet" role="img" aria-labelledby="colors-text"></canvas>
+        <details id="d-colors-list"><summary>The colors as text</summary><ol id="colors-list" start="0"></ol></details></details>
+      <details id="d-files"><summary>Files of this scene</summary><div class="scroll"><table id="files"></table></div><ul id="skipped"></ul></details>
+      <details id="d-text"><summary>The map as text</summary><p class="fine">The metatile number of each cell, in hex, row by row.</p><div id="map-text"></div></details>
+    </aside>
+  </div>
+</main>
+<p id="live" aria-live="polite"></p>
+</div>
+<noscript>This page needs JavaScript: it reads your ROM in the browser.</noscript>
+<script type="module" src="main.js"></script>
+</body>
+</html>

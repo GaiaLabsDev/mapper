@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.sources/
+package-lock.json
+# Never a ROM, or anything made from one
+*.sfc
+*.smc
+*.fig
+*.swc
+*.srm
+local/

@@ -1,0 +1,149 @@
+/* All fonts are served from the site itself. Licenses: fonts/OFL*.txt */
+@font-face{font-family:"GaiaLabs Cut Mono";src:url(fonts/GaiaLabsCutMono-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"GaiaLabs Cut Mono Bold Wide";src:url(fonts/GaiaLabsCutMono-BoldWide.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:400 700;font-display:swap;src:url(fonts/AtkinsonNext.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-weight:400 700;font-display:swap;src:url(fonts/AtkinsonNext-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:italic;font-weight:400 700;font-display:swap;src:url(fonts/AtkinsonNext-Italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:"Atkinson Hyperlegible Next";font-style:italic;font-weight:400 700;font-display:swap;src:url(fonts/AtkinsonNext-Italic-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+/* Code: Consolas where it exists. Elsewhere JetBrains Mono, made as narrow as Consolas. The lines of diagrams come from Cut Mono Code, Japanese from the computer; both take whole cells */
+@font-face{font-family:"GaiaLabs Code";font-weight:400 700;font-display:swap;size-adjust:91.6%;src:url(fonts/JetBrainsMono.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"GaiaLabs Code";font-weight:400 700;font-display:swap;size-adjust:91.6%;src:url(fonts/JetBrainsMono-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF}
+@font-face{font-family:"GaiaLabs Code Lines";font-display:swap;size-adjust:98.2%;src:url(fonts/GaiaLabsCutMono-Code.woff2) format("woff2");unicode-range:U+2190-21FF,U+2500-25FF}
+@font-face{font-family:"GaiaLabs Code Kana";size-adjust:109.96%;src:local("BIZ UDGothic"),local("BIZUDGothic-Regular"),local("Yu Gothic Medium"),local("YuGothic-Medium"),local("Yu Gothic Regular"),local("YuGothic-Regular"),local("Hiragino Sans W3"),local("HiraginoSans-W3"),local("Noto Sans CJK JP"),local("NotoSansCJKjp-Regular");unicode-range:U+3000-30FF,U+4E00-9FFF,U+FF01-FF60}
+:root{--gl-label:"GaiaLabs Cut Mono",ui-monospace,Consolas,monospace;--gl-head:"GaiaLabs Cut Mono Bold Wide",var(--gl-label);--gl-copy:"Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif;--gl-code:Consolas,"GaiaLabs Code","GaiaLabs Code Lines","GaiaLabs Code Kana",ui-monospace,monospace}
+
+/* Made by theme/build.mjs from theme/tokens.mjs. No data-theme on <html> means: Harbor, or Night shift on a dark computer */
+:root{--gl-navy:#07294a;--gl-gold:#ffc61a;--gl-gold-lit:#ffe48a;--gl-gold-press:#dc9e00;--gl-gold-ink:#0b2038;--gl-on-dark:#ffffff;--gl-sea:#0873bf;--gl-sea-lit:#0a67a8;--gl-sea-press:#064f8c;--gl-land:#0d7a58;--gl-land-lit:#0b6b4d;--gl-land-press:#08543c;--gl-ember:#b8391c;--gl-ember-lit:#a43217;--gl-ember-press:#8f2a12;--gl-shell-soft:#1c4d7c;--gl-shell-raw:#123d66;--gl-shell-data:#6f9cc2;--gl-shell-unknown:#3a628a;--gl-shell-mixed:#4d5358;--gl-window-gap:#0a1a2d;--gl-window-edge:#0a86dd;--gl-scrim:#050f1cb8;--gl-scrim-line:#050f1c33;--gl-cut:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);--gl-head-line:1.1}
+:root,[data-theme=harbor]{--gl-bg:#e6eff7;--gl-raised:#f4f8fc;--gl-soft:#d5e4f1;--gl-warm:#fff0c4;--gl-ink:#14324f;--gl-dim:#456079;--gl-line:#b3cadf;--gl-link:#07599e;--gl-on-link:#ffffff;--gl-rule:#e0a100;--gl-fill:#ffd95c;--gl-pointer:#07599e;--gl-shade:#9cc7ea;--gl-bar:#07294a;--gl-bar-line:#5cc6ff;--gl-bar-ink:#eaf3fb;--gl-drop:#07599e;--gl-drop-2:#07294a;--gl-ink-face:#07294a;--gl-ink-text:#eaf3fb;--gl-shell:#07294a;--gl-shell-shade:#a4c6e2;--gl-good:#0b6047;--gl-good-soft:#cfeadd;--gl-warn:#6b4800;--gl-warn-soft:#ffe7a8;--gl-bad:#992a11;--gl-bad-soft:#fbdcd2;--gl-ok-bg:#08543c;--gl-ok-ink:#d9f3e8;--gl-open-bg:#ffdc80;--gl-open-ink:#4a3300;--gl-stop-bg:#8f2a12;--gl-stop-ink:#ffe5dc;--gl-kind-code:#0a86dd;--gl-kind-gfx:#ffc61a;--gl-kind-sound:#f2663f;--gl-kind-text:#17a77b;--gl-kind-data:#6f9cc2;--gl-kind-raw:#c5d7e6;--gl-kind-script:#7541d1;--gl-kind-sprite:#befe72;--gl-kind-tileset:#63521a;--gl-kind-tilemap:#b25b00;--gl-kind-screen:#f1b088;--gl-kind-palette:#f79df9;--gl-kind-music:#c10049;--gl-kind-spc:#75022c;--gl-kind-other:#5bd8b3;--gl-kind-filler:#787979;--gl-kind-unknown:#b0a6c7;--gl-kind-mixed:#a8a39b;--gl-kind-header:#14324f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--gl-bg:#0a1a2d;--gl-raised:#11263e;--gl-soft:#1a3350;--gl-warm:#2b2713;--gl-ink:#eaf3fb;--gl-dim:#a5bbd0;--gl-line:#28425e;--gl-link:#5cc6ff;--gl-on-link:#07203a;--gl-rule:#ffc61a;--gl-fill:#7a5c00;--gl-pointer:#ffc61a;--gl-shade:#0a5da3;--gl-bar:#11263e;--gl-bar-line:#28425e;--gl-bar-ink:#eaf3fb;--gl-drop:#0a86dd;--gl-drop-2:#8ec9f2;--gl-ink-face:#eaf3fb;--gl-ink-text:#07294a;--gl-shell:#123d66;--gl-shell-shade:#050f1c;--gl-good:#7fe3bf;--gl-good-soft:#0d4030;--gl-warn:#ffd86b;--gl-warn-soft:#4a3805;--gl-bad:#ffb8a5;--gl-bad-soft:#5e2213;--gl-ok-bg:#0d4030;--gl-ok-ink:#a5efd2;--gl-open-bg:#4a3805;--gl-open-ink:#ffe08a;--gl-stop-bg:#5e2213;--gl-stop-ink:#ffc9b8;--gl-kind-code:#0a86dd;--gl-kind-gfx:#ffc61a;--gl-kind-sound:#f2663f;--gl-kind-text:#17a77b;--gl-kind-data:#5f86a8;--gl-kind-raw:#1d3550;--gl-kind-script:#7541d1;--gl-kind-sprite:#befe72;--gl-kind-tileset:#63521a;--gl-kind-tilemap:#b25b00;--gl-kind-screen:#f1b088;--gl-kind-palette:#f79df9;--gl-kind-music:#c10049;--gl-kind-spc:#75022c;--gl-kind-other:#5bd8b3;--gl-kind-filler:#787979;--gl-kind-unknown:#3a628a;--gl-kind-mixed:#4d5358;--gl-kind-header:#eaf3fb;color-scheme:dark}}
+[data-theme=shoreline]{--gl-bg:#f0eadc;--gl-raised:#f9f5ea;--gl-soft:#e4dbc6;--gl-warm:#ffe9ad;--gl-ink:#1d2f42;--gl-dim:#565c65;--gl-line:#cfc3a6;--gl-link:#07599e;--gl-on-link:#ffffff;--gl-rule:#dd9c00;--gl-fill:#ffd95c;--gl-pointer:#07599e;--gl-shade:#d6c493;--gl-bar:#07294a;--gl-bar-line:#ffc61a;--gl-bar-ink:#eaf3fb;--gl-drop:#07599e;--gl-drop-2:#07294a;--gl-ink-face:#07294a;--gl-ink-text:#eaf3fb;--gl-shell:#07294a;--gl-shell-shade:#d6c9a6;--gl-good:#0b6047;--gl-good-soft:#cfeadd;--gl-warn:#6b4800;--gl-warn-soft:#ffe7a8;--gl-bad:#992a11;--gl-bad-soft:#fbdcd2;--gl-ok-bg:#08543c;--gl-ok-ink:#d9f3e8;--gl-open-bg:#ffdc80;--gl-open-ink:#4a3300;--gl-stop-bg:#8f2a12;--gl-stop-ink:#ffe5dc;--gl-kind-code:#0a86dd;--gl-kind-gfx:#ffc61a;--gl-kind-sound:#f2663f;--gl-kind-text:#17a77b;--gl-kind-data:#6f9cc2;--gl-kind-raw:#d9cfb7;--gl-kind-script:#7541d1;--gl-kind-sprite:#befe72;--gl-kind-tileset:#63521a;--gl-kind-tilemap:#b25b00;--gl-kind-screen:#f1b088;--gl-kind-palette:#f79df9;--gl-kind-music:#c10049;--gl-kind-spc:#75022c;--gl-kind-other:#5bd8b3;--gl-kind-filler:#787979;--gl-kind-unknown:#b0a6c7;--gl-kind-mixed:#a8a39b;--gl-kind-header:#14324f;color-scheme:light}
+[data-theme=night]{--gl-bg:#0a1a2d;--gl-raised:#11263e;--gl-soft:#1a3350;--gl-warm:#2b2713;--gl-ink:#eaf3fb;--gl-dim:#a5bbd0;--gl-line:#28425e;--gl-link:#5cc6ff;--gl-on-link:#07203a;--gl-rule:#ffc61a;--gl-fill:#7a5c00;--gl-pointer:#ffc61a;--gl-shade:#0a5da3;--gl-bar:#11263e;--gl-bar-line:#28425e;--gl-bar-ink:#eaf3fb;--gl-drop:#0a86dd;--gl-drop-2:#8ec9f2;--gl-ink-face:#eaf3fb;--gl-ink-text:#07294a;--gl-shell:#123d66;--gl-shell-shade:#050f1c;--gl-good:#7fe3bf;--gl-good-soft:#0d4030;--gl-warn:#ffd86b;--gl-warn-soft:#4a3805;--gl-bad:#ffb8a5;--gl-bad-soft:#5e2213;--gl-ok-bg:#0d4030;--gl-ok-ink:#a5efd2;--gl-open-bg:#4a3805;--gl-open-ink:#ffe08a;--gl-stop-bg:#5e2213;--gl-stop-ink:#ffc9b8;--gl-kind-code:#0a86dd;--gl-kind-gfx:#ffc61a;--gl-kind-sound:#f2663f;--gl-kind-text:#17a77b;--gl-kind-data:#5f86a8;--gl-kind-raw:#1d3550;--gl-kind-script:#7541d1;--gl-kind-sprite:#befe72;--gl-kind-tileset:#63521a;--gl-kind-tilemap:#b25b00;--gl-kind-screen:#f1b088;--gl-kind-palette:#f79df9;--gl-kind-music:#c10049;--gl-kind-spc:#75022c;--gl-kind-other:#5bd8b3;--gl-kind-filler:#787979;--gl-kind-unknown:#3a628a;--gl-kind-mixed:#4d5358;--gl-kind-header:#eaf3fb;color-scheme:dark}
+.gl-deep{--gl-bg:#07294a;--gl-raised:#0d3761;--gl-soft:#15446f;--gl-warm:#2b2713;--gl-ink:#eaf3fb;--gl-dim:#bcd3e7;--gl-line:#2c5a85;--gl-link:#5cc6ff;--gl-on-link:#07203a;--gl-rule:#ffc61a;--gl-fill:#7a5c00;--gl-pointer:#ffc61a;--gl-shade:#0a5da3;--gl-bar:#11263e;--gl-bar-line:#28425e;--gl-bar-ink:#eaf3fb;--gl-drop:#0a86dd;--gl-drop-2:#8ec9f2;--gl-ink-face:#eaf3fb;--gl-ink-text:#07294a;--gl-shell:#123d66;--gl-shell-shade:#050f1c;--gl-good:#7fe3bf;--gl-good-soft:#0d4030;--gl-warn:#ffd86b;--gl-warn-soft:#4a3805;--gl-bad:#ffb8a5;--gl-bad-soft:#5e2213;--gl-ok-bg:#0d4030;--gl-ok-ink:#a5efd2;--gl-open-bg:#4a3805;--gl-open-ink:#ffe08a;--gl-stop-bg:#5e2213;--gl-stop-ink:#ffc9b8;--gl-kind-code:#0a86dd;--gl-kind-gfx:#ffc61a;--gl-kind-sound:#f2663f;--gl-kind-text:#17a77b;--gl-kind-data:#6f9cc2;--gl-kind-raw:#123d66;--gl-kind-script:#7541d1;--gl-kind-sprite:#befe72;--gl-kind-tileset:#63521a;--gl-kind-tilemap:#b25b00;--gl-kind-screen:#f1b088;--gl-kind-palette:#f79df9;--gl-kind-music:#c10049;--gl-kind-spc:#75022c;--gl-kind-other:#5bd8b3;--gl-kind-filler:#787979;--gl-kind-unknown:#3a628a;--gl-kind-mixed:#4d5358;--gl-kind-header:#eaf3fb;color-scheme:dark}
+
+/* Plain elements, for sites that are mostly text. A site with its own base styles leaves this file out. Everything is in a layer, so the styles of a site always win */
+@layer gaialabs.base,gaialabs.parts;
+@layer gaialabs.base{
+*{box-sizing:border-box}
+[hidden]{display:none!important}img{max-width:100%;height:auto}
+body{margin:0;overflow-wrap:break-word;background:var(--gl-bg);color:var(--gl-ink);font:1.125rem/1.65 var(--gl-copy)}
+::selection{background:var(--gl-gold);color:var(--gl-gold-ink)}
+h1,h2,h3,h4,h5,h6{font-family:var(--gl-head);font-weight:400;line-height:var(--gl-head-line);text-wrap:balance}
+h1{font-size:clamp(1.9rem,4.4vw,3.2rem);margin:0 0 1rem;text-shadow:.03em .03em 0 var(--gl-shade),.06em .06em 0 var(--gl-shade),.09em .09em 0 var(--gl-shade),.12em .12em 0 var(--gl-shade)}
+h2{font-size:1.75rem;margin:2.8rem 0 .7rem;text-shadow:.035em .035em 0 var(--gl-shade),.07em .07em 0 var(--gl-shade)}
+h3{font-size:1.3rem;margin:2rem 0 .5rem}h4,h5,h6{font-size:1.1rem;margin:1.6rem 0 .4rem}
+a:not([class]){color:var(--gl-link);font-weight:600;text-decoration:none;background:linear-gradient(var(--gl-rule),var(--gl-rule)) 0 100%/100% 2px no-repeat;padding-bottom:2px}
+a:not([class]):hover{color:var(--gl-ink);background-size:100% 5px}
+code,pre{font-family:var(--gl-code);font-variant-ligatures:none;font-kerning:none;font-size:.94em}
+code{overflow-wrap:anywhere;background:var(--gl-soft);padding:.05em .3em}
+pre{overflow:auto;padding:1rem;line-height:1.45;background:var(--gl-raised);border:1px solid var(--gl-line)}pre code{padding:0;background:none;font-size:1em;overflow-wrap:normal}
+blockquote{margin:1rem 0;padding:.1rem 1rem;background:var(--gl-raised);border-left:4px solid var(--gl-rule)}
+hr{border:0;height:6px;margin:1.6rem 0;background:linear-gradient(90deg,var(--gl-rule) 58%,transparent 0) 0 0/24px 100% round}
+table{border-collapse:collapse;width:100%}caption{text-align:left;color:var(--gl-dim);padding-bottom:.4rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem 1.1rem .45rem 0;border-bottom:1px solid var(--gl-line)}
+input,select{font:inherit;color:inherit;max-width:100%;min-height:2.75rem;padding:.4rem .7rem;background:var(--gl-raised);border:2px solid var(--gl-dim)}
+label{font-weight:600}summary{cursor:pointer;padding-block:.35rem}mark{background:var(--gl-fill);color:var(--gl-ink)}
+@media(prefers-reduced-motion:no-preference){a:not([class]){transition:background-size .16s steps(5)}}
+@media(forced-colors:active){a:not([class]){text-decoration:underline}}
+}
+
+/* The parts. Rules: one class per part, written gl-name; a look is one more word on the same element; decoration is ::before and ::after, never an element; colours come from tokens.css */
+@layer gaialabs.base,gaialabs.parts;
+@layer gaialabs.parts{
+.gl-deep{background:var(--gl-bg);color:var(--gl-ink)}
+
+/* Button. ::before is the shadow, ::after the face. When pressed the face drops onto the shadow, and the padding moves the text along */
+.gl-button{--face:var(--gl-gold);--on:var(--gl-gold-ink);--lit:var(--gl-gold-lit);--press:var(--gl-gold-press);--drop:var(--gl-drop);
+--x:1.4rem;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;min-height:3.3rem;padding:.4rem calc(var(--x) + 5px) calc(.4rem + 5px) var(--x);border:0;background:none;color:var(--on);font:700 1em/1.2 var(--gl-copy);text-decoration:none;cursor:pointer}
+.gl-button::before,.gl-button::after{content:"";position:absolute;z-index:-1;clip-path:var(--gl-cut)}
+.gl-button::before{inset:5px 0 0 5px;background:var(--drop)}.gl-button::after{inset:0 5px 5px 0;background:var(--face)}
+.gl-button:hover::after{background:var(--lit)}.gl-button:active::after{background:var(--press);translate:5px 5px}
+.gl-button:active{padding:calc(.4rem + 5px) var(--x) .4rem calc(var(--x) + 5px)}
+.gl-button.small{--x:1rem;min-height:3rem;font-size:.94em}
+.gl-button.sea{--face:var(--gl-sea);--on:var(--gl-on-dark);--lit:var(--gl-sea-lit);--press:var(--gl-sea-press);--drop:var(--gl-drop-2)}
+.gl-button.land{--face:var(--gl-land);--on:var(--gl-on-dark);--lit:var(--gl-land-lit);--press:var(--gl-land-press);--drop:var(--gl-drop-2)}
+.gl-button.ember{--face:var(--gl-ember);--on:var(--gl-on-dark);--lit:var(--gl-ember-lit);--press:var(--gl-ember-press);--drop:var(--gl-drop-2)}
+.gl-button.paper{--face:var(--gl-raised);--on:var(--gl-ink);--lit:var(--gl-fill);--press:var(--gl-line);--drop:var(--gl-dim)}
+.gl-button.quiet{--face:var(--gl-raised);--on:var(--gl-ink);--lit:var(--gl-fill);--press:var(--gl-line);--drop:var(--gl-link)}
+.gl-button.quiet::before{inset:0 5px 5px 0}.gl-button.quiet::after{inset:2px 7px 7px 2px;translate:none}.gl-button.quiet:active{padding:.4rem calc(var(--x) + 5px) calc(.4rem + 5px) var(--x)}
+.gl-button:disabled{--face:var(--gl-soft);--lit:var(--gl-soft);--press:var(--gl-soft);--on:var(--gl-dim);--drop:var(--gl-line);cursor:not-allowed}
+.gl-actions{display:flex;flex-wrap:wrap;gap:.9rem 1rem;align-items:center}
+
+/* Tag and meter */
+.gl-tag{display:inline-block;padding:.22rem .7rem;font:.94rem/1.25 var(--gl-label);max-width:100%;background:var(--gl-dim);color:var(--gl-bg);clip-path:var(--gl-cut)}
+.gl-tag.ok{background:var(--gl-ok-bg);color:var(--gl-ok-ink)}.gl-tag.open{background:var(--gl-open-bg);color:var(--gl-open-ink)}.gl-tag.stop{background:var(--gl-stop-bg);color:var(--gl-stop-ink)}
+.gl-meter{display:flex;align-items:center;gap:.6rem;font-size:.94em;font-weight:700}
+.gl-meter::before{content:"";flex:none;width:98px;height:16px;--grid:repeating-linear-gradient(90deg,#000 0 8px,#0000 0 10px);background:linear-gradient(90deg,var(--gl-rule) var(--n),var(--gl-line) 0);-webkit-mask:var(--grid);mask:var(--grid)}
+.gl-meter.ok::before{background:linear-gradient(90deg,var(--gl-kind-text) var(--n),var(--gl-line) 0)}
+.gl-meters{display:flex;flex-wrap:wrap;gap:.2rem .9rem;font-size:.9em}.gl-meters>.gl-meter{gap:.4rem}.gl-meters>.gl-meter::before{width:38px}
+
+/* Cartridge: the first child is the picture of the label, the rest stands on the shell */
+.gl-cart{position:relative;display:block;padding-bottom:1.9rem;background:var(--gl-shell);color:var(--gl-bar-ink);border-radius:14px 14px 4px 4px;box-shadow:8px 8px 0 var(--gl-shell-shade);text-decoration:none;--gl-dim:var(--gl-shell-soft);--gl-bg:var(--gl-bar-ink);--gl-kind-raw:var(--gl-shell-raw);--gl-kind-data:var(--gl-shell-data);--gl-kind-unknown:var(--gl-shell-unknown);--gl-kind-mixed:var(--gl-shell-mixed)}
+.gl-cart::after{content:"";position:absolute;inset:auto 1.4rem .5rem;height:.8rem;background:linear-gradient(90deg,transparent 21%,var(--gl-gold) 0 79%,transparent 0) 0 0/21px 100% round}
+.gl-cart>:first-child{display:block;width:100%;height:var(--art,9.5rem);margin:0;border-radius:14px 14px 0 0}
+.gl-cart>:not(:first-child){margin:.8rem 1.1rem 0}
+.gl-cart :is(h2,h3,h4){font-size:1.3rem;text-shadow:none}
+a.gl-cart:is(:hover,:focus-visible){translate:-3px -3px;box-shadow:11px 11px 0 var(--gl-shell-shade)}
+
+/* Card: a picture if there is one, a heading, a text, buttons. With one destination the whole card is the link, and an arrow says so */
+.gl-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;height:100%;padding:0 1.2rem 1.2rem;background:var(--gl-raised);color:var(--gl-ink);border:2px solid var(--gl-line);text-decoration:none}
+.gl-card>*{margin:.7rem 0 0}.gl-card>:first-child{margin-top:1.2rem}.gl-card>svg:first-child{flex:none;width:calc(100% + 2.4rem);height:6.5rem;margin:0 -1.2rem .3rem}
+.gl-card>.gl-actions{margin-top:auto;padding-top:1.1rem;gap:.6rem}
+a.gl-card{padding-right:3rem}a.gl-card>svg:first-child{width:calc(100% + 4.2rem);margin-right:-3rem}a.gl-card>:is(h2,h3){color:var(--gl-link)}
+a.gl-card::after{content:"";position:absolute;right:1.2rem;bottom:1.4rem;width:.8rem;height:1rem;background:var(--gl-link);clip-path:polygon(0 0,100% 50%,0 100%)}
+a.gl-card:is(:hover,:focus-visible){border-color:var(--gl-pointer);box-shadow:5px 5px 0 var(--gl-shade)}
+
+/* Text window: a note in the colours of the page, or the navy window of a game */
+.gl-window{--tone:var(--gl-link);--name:var(--gl-on-link);position:relative;margin:1.8rem 6px 6px;padding:1.6rem 1.3rem 1.1rem;background:var(--gl-raised);color:var(--gl-ink);border:3px solid var(--tone);border-radius:3px;box-shadow:0 0 0 3px var(--gl-bg),0 0 0 6px var(--tone)}
+.gl-window>strong:first-child{position:absolute;top:-1.05rem;left:.9rem;padding:.2rem .7rem;font:1.1rem/1.3 var(--gl-label);background:var(--tone);color:var(--name)}
+.gl-window>p{margin:0 0 .4rem}
+.gl-window.good{--tone:var(--gl-good);--name:var(--gl-bg)}.gl-window.warn{--tone:var(--gl-gold);--name:var(--gl-gold-ink)}.gl-window.stop{--tone:var(--gl-bad);--name:var(--gl-bg)}
+.gl-window.game{--tone:var(--gl-bar-ink);--name:var(--gl-navy);background:var(--gl-bg);border-radius:5px;box-shadow:0 0 0 4px var(--gl-window-gap),0 0 0 7px var(--gl-window-edge)}
+.gl-window.game>p{font:1.2em/1.5 var(--gl-label);text-wrap:pretty;margin:.2rem 0 .8rem}
+dialog.gl-window{position:fixed;inset:0;height:fit-content;width:min(34rem,calc(100vw - 3rem));margin:auto;overflow:visible}
+dialog::backdrop,[popover]::backdrop{background:linear-gradient(var(--gl-scrim-line) 50%,#0000 0) 0 0/100% 4px,var(--gl-scrim)}
+
+/* Menu of a game: the arrow stands at the line you are on */
+.gl-choices{display:flex;flex-direction:column;font:1.3rem/1.3 var(--gl-label)}
+.gl-choices a,#gl-menu a{color:inherit;font-weight:400;text-decoration:none;background:none;padding:0}
+.gl-choices a{display:flex;align-items:center;min-height:44px}
+.gl-choices a::before{content:"";flex:none;width:.6em;height:.7em;margin-right:.55em;clip-path:polygon(0 0,100% 50%,0 100%)}
+.gl-choices a:is(:hover,:focus-visible),.gl-choices:not(:has(:hover,:focus-visible)) a:first-child{color:var(--gl-pointer);background:none}
+.gl-choices a:is(:hover,:focus-visible)::before,.gl-choices:not(:has(:hover,:focus-visible)) a:first-child::before{background:currentColor}
+
+/* Top bar. On a phone the menu is a text window at the thumb */
+.gl-bar{position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:.3rem 1.8rem;align-items:center;padding:.8rem max(1.25rem,4vw,(100% - 74rem)/2 + 4vw);background:var(--gl-bar);color:var(--gl-bar-ink);border-bottom:4px solid var(--gl-bar-line);--gl-pointer:var(--gl-gold)}
+.gl-bar>a{margin-right:auto;padding:0;background:none}.gl-bar img{display:block}.gl-bar>button{display:none}
+#gl-menu{position:static;display:flex;flex-wrap:wrap;gap:0 1.4rem;width:auto;height:auto;margin:0;padding:0;overflow:visible;border:0;background:none;color:inherit}
+#gl-menu a{padding:.5rem 0;border-bottom:3px solid transparent}#gl-menu a:is(:hover,[aria-current]){border-color:var(--gl-gold)}
+@media(max-width:44rem){
+.gl-bar{position:sticky;top:0;flex-wrap:nowrap;gap:.5rem;padding-block:.5rem}.gl-bar img{width:180px;height:auto}.gl-bar>button{display:inline-flex}
+#gl-menu:not(:popover-open){display:none}
+#gl-menu:popover-open{position:fixed;inset:auto 14px 16px;flex-flow:column;gap:0;padding:.8rem;overflow:auto;max-height:calc(100dvh - 6rem);font:1.4rem/1.2 var(--gl-head);background:var(--gl-raised);color:var(--gl-ink);border:3px solid var(--gl-link);border-radius:5px;box-shadow:0 0 0 3px var(--gl-bg),0 0 0 6px var(--gl-link)}
+#gl-menu:popover-open a{display:flex;align-items:center;min-height:3rem;padding:0 .4rem;border:0}
+#gl-menu a::before{content:"";flex:none;width:.6em;height:.7em;margin-right:.55em;clip-path:polygon(0 0,100% 50%,0 100%)}#gl-menu a:is(:hover,:focus-visible,[aria-current])::before{background:var(--gl-link)}
+#gl-menu a[aria-current]{background:var(--gl-soft)}
+html:has(#gl-menu:popover-open){overflow:hidden}
+}
+
+/* Focus: a frame, and with theme.js the map cursor. Menus have an arrow of their own */
+:focus-visible{outline:3px solid var(--gl-pointer);outline-offset:3px}
+main:focus-visible{outline:0}
+:is(.gl-choices,#gl-menu:popover-open,.gl-list) a:focus-visible{outline:2px solid var(--gl-pointer);outline-offset:-2px}
+.gl-ring{display:none}
+@supports(anchor-name:--f) and (top:anchor(top)){
+body:has(>.gl-ring) :focus-visible:not([popover]:popover-open *,.gl-choices a,.gl-list a,main){outline:2px solid transparent;anchor-name:--gl-focus}
+:is(body:has(:focus-visible:not(dialog *,[popover]:popover-open *,.gl-choices a,.gl-list a,main)),dialog:has(:focus-visible:not(.gl-choices a)))>.gl-ring{display:block;position:fixed;position-anchor:--gl-focus;position-visibility:anchors-visible;z-index:9;pointer-events:none;inset:calc(anchor(top) - 8px) calc(anchor(right) - 8px) calc(anchor(bottom) - 8px) calc(anchor(left) - 8px);outline:2px solid var(--gl-pointer);outline-offset:-2px}
+.gl-ring::before,.gl-ring::after{content:"";position:absolute;left:50%;translate:-50%;clip-path:polygon(0 0,100% 0,50% 100%)}
+.gl-ring::before{bottom:calc(100% - 8px);width:24px;height:16px;background:var(--gl-navy)}.gl-ring::after{bottom:calc(100% - 3.5px);width:14px;height:9px;background:var(--gl-gold)}
+body:has(:is(.gl-bar,.gl-deep) :focus-visible)>.gl-ring{--gl-pointer:var(--gl-gold)}
+/* No room above the top bar: there the arrow points up from below */
+body:has(.gl-skip:focus-visible,.gl-bar :focus-visible)>.gl-ring::before{bottom:auto;top:calc(100% - 8px);rotate:180deg}
+body:has(.gl-skip:focus-visible,.gl-bar :focus-visible)>.gl-ring::after{bottom:auto;top:calc(100% - 3.5px);rotate:180deg}
+}
+.gl-skip{position:absolute;left:-99rem}.gl-skip:focus{left:1rem;top:1rem;z-index:4;padding:.5rem 1rem;background:var(--gl-raised);color:var(--gl-link)}
+
+@keyframes gl-drop{from{transform:translateY(-14px)}}@keyframes gl-unfold{from{clip-path:inset(48% -20px)}to{clip-path:inset(-40px -20px)}}
+@media(prefers-reduced-motion:no-preference){.gl-ring::before,.gl-ring::after{animation:gl-drop .3s steps(3)}dialog.gl-window[open]{animation:gl-unfold .18s steps(6)}.gl-button::after{transition:translate .09s steps(3)}.gl-cart{transition:translate .12s steps(3)}}
+@media(max-width:44rem) and (prefers-reduced-motion:no-preference){#gl-menu:popover-open{animation:gl-unfold .18s steps(6)}}
+@media(forced-colors:active){.gl-button,.gl-meter,.gl-tag{forced-color-adjust:none}}
+}
