@@ -1,19 +1,20 @@
 // What the worker does for scenes, apart from the worker itself, so that tests can call it.
-import * as core from '@gaialabs/core';
+import { readScenes, SCENES_FORMAT, type Scene } from '@gaialabs/core';
 import type { Desk, Found, Game } from '@gaialabs/library/worker';
-import { FORMATS } from './pending-kit/board.ts';
-import { readScenes, SCENES_FORMAT, scenesOf, type Scene } from './pending-kit/scenes.ts';
 import type { Scan, SceneFiles } from './types.ts';
+
+/** The view format that a load needs: `LOAD_FORMATS` of @gaialabs/view, which a worker does not load for five words */
+const FORMATS = { tiles: 'indexed-image', palette: 'palette', blocks: 'tilemap', map: 'tilemap', sprites: 'sprites' } as const;
 
 /** The name the map has for a scene number */
 const nameOf = (game: Game) => (id: number) => { const s = game.root.scenes?.[id]; return s?.description || s?.name?.replaceAll('_', ' ') || undefined; };
 
 /** The scenes of a ROM, as its game's code describes them. A game without that code has none */
 export function scanOf(found: Found): Scan {
-    const scenes = found && scenesOf(found.game.code, found.game.region);
-    if (!scenes) return { scenes: [] };
-    if (scenes.format !== SCENES_FORMAT) return { format: scenes.format, scenes: [] };
-    return { format: scenes.format, scenes: readScenes(found.chunks, scenes, nameOf(found.game), found.rom), metatile: scenes.metatile };
+    const scenes = found?.game.scenes;
+    if (!scenes) return { reads: SCENES_FORMAT, scenes: [] };
+    if (scenes.format !== SCENES_FORMAT) return { format: scenes.format, reads: SCENES_FORMAT, scenes: [] };
+    return { format: scenes.format, reads: SCENES_FORMAT, scenes: readScenes(found.chunks, scenes, nameOf(found.game), found.rom), metatile: scenes.metatile };
 }
 
 /** Decodes every file that a scene loads. A load that cannot be shown is reported with the reason, and the rest goes on */
@@ -27,12 +28,10 @@ export async function filesOf(scene: Scene, desk: Desk): Promise<SceneFiles> {
         const named = byStart.get(load.file);
         if (!named) { out.skipped.push({ load, why: 'The map has no file at this place' }); continue; }
         try {
-            const { bytes, file, type } = desk.bytesOf(game, { file: named.name }), spec = core.viewOf(file!, type!);
-            if (!spec) { out.skipped.push({ load, name: named.name, why: 'The map names no view for it' }); continue; }
-            const view = core.decodeView(bytes, spec, game.codecs);
+            const { view } = await desk.decode({ file: named.name });
             if (view.format !== FORMATS[load.kind]) out.skipped.push({ load, name: named.name, why: `Its view is ${view.format}; ${load.kind} need ${FORMATS[load.kind]}` });
             else out.files.push([load.file, { name: named.name, type: named.type, view }]);
-        } catch (e) { out.skipped.push({ load, name: named.name, why: String((e as Error).message ?? e) }); }
+        } catch (e) { const why = String((e as Error).message ?? e); out.skipped.push({ load, name: named.name, why: why === 'This region has no view' ? 'The map names no view for it' : why }); }
     }
     return out;
 }

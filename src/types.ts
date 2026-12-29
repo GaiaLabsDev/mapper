@@ -1,11 +1,12 @@
 // What the worker and the page tell each other, beyond what @gaialabs/library defines.
-import type { View } from '@gaialabs/core';
-import type { Load, Metatile, Scene } from './pending-kit/scenes.ts';
+import type { Load, Metatile, Scene, View } from '@gaialabs/core';
 
 /** What the scan of a ROM gives */
 export interface Scan {
     /** The format of the game's scenes export; nothing for a game without one */
     format?: number;
+    /** The format that the worker's @gaialabs/core reads */
+    reads: number;
     /** Empty when the format is not one that this page reads */
     scenes: Scene[];
     metatile?: Metatile;

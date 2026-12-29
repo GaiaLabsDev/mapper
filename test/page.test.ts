@@ -2,7 +2,7 @@
 // canvas has its text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..'), read = (path: string) => readFileSync(join(root, path), 'utf-8');
@@ -34,10 +34,9 @@ test('every canvas has a name or a text, and every control a label', () => {
     assert.match(html, /aria-busy=/);
 });
 
-test('each file of pending-kit says which package it moves to', () => {
-    const table = read('src/pending-kit/README.md');
-    for (const file of readdirSync(join(root, 'src/pending-kit')).filter(f => f.endsWith('.ts'))) {
-        assert.match(read(`src/pending-kit/${file}`), /^\/\/ PENDING FOR @gaialabs\/(core|view) \(M\d of the migration plan\)/, file);
-        assert.ok(table.includes(`\`${file}\``), `${file} is not in the README of pending-kit`);
-    }
+test('nothing of gaia-kit waits here any more: scenes come from core, pictures from view', () => {
+    assert.equal(existsSync(join(root, 'src/pending-kit')), false);
+    for (const file of sources) assert.doesNotMatch(read(`src/${file}`), /pending-kit/, file);
+    // The page itself loads no core: only the worker does
+    for (const file of ['main.ts', 'mix.ts', 'stage.ts', 'link.ts']) assert.doesNotMatch(read(`src/${file}`), /import (?!type)[^;]*from '@gaialabs\/core'/, file);
 });

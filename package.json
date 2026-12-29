@@ -5,7 +5,9 @@
   "type": "module",
   "description": "The GaiaLabs map viewer: the scenes of your own SNES ROM, in the browser",
   "license": "GPL-3.0-or-later",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/build.ts",
     "preview": "node scripts/preview.ts",
@@ -15,9 +17,9 @@
     "check": "npm run type-check && npm test && npm run build && node scripts/check.ts"
   },
   "devDependencies": {
-    "@gaialabs/core": "1.4.0",
+    "@gaialabs/core": "1.5.0",
     "@gaialabs/library": "0.1.0",
-    "@gaialabs/view": "0.3.0",
+    "@gaialabs/view": "0.4.0",
     "@types/node": "24.10.1",
     "rolldown": "1.6.0",
     "typescript": "7.1.2"

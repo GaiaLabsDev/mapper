@@ -3,7 +3,7 @@
 // It knows no game. What a scene is, the game's code says (`scenes` of maps/<game>/code.js).
 import { serve } from '@gaialabs/library/worker';
 import { filesOf, scanOf } from './scene-files.ts';
-import type { Scene } from './pending-kit/scenes.ts';
+import type { Scene } from '@gaialabs/core';
 
 serve({
     scan: scanOf,

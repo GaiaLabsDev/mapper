@@ -1,17 +1,17 @@
 // The page: opens a ROM, lists its scenes, and shows one. It names no game: which games have scenes, their maps say.
 import { inspect, Look, openLibrary, rememberRom, type Entry, type Problem } from '@gaialabs/library';
-import type { Board, Picture } from '@gaialabs/view';
-import type { TilemapView, View } from '@gaialabs/core';
-import { blendOf, describeBlend, mix, type Blend, type Plane } from './pending-kit/blend.ts';
-import { boardOf, factsOf, mapOf, paintColors, paintMetatiles, paintTiles, planeOf } from './pending-kit/board.ts';
-import { SCENES_FORMAT, type Load, type Scene } from './pending-kit/scenes.ts';
+import { Board, factsOf, mapOf, paintColors, paintMemory, paintMetatiles, type Picture, type Plane } from '@gaialabs/view';
+import type { Load, Scene, TilemapView, View } from '@gaialabs/core';
+import { blendOf, describeBlend, mixed, type Blend } from './mix.ts';
 import { linkTo, readLink, sceneIds } from './link.ts';
 import { Stage } from './stage.ts';
 import type { Scan, SceneFiles } from './types.ts';
 
 const TITLE = 'GaiaLabs map viewer';
+/** A layer as the scene paints it, and the tile numbers it asks for that the scene does not load */
+const planeOf = (board: Board, map: TilemapView | undefined, layer: number, forced?: boolean): (Plane & { missing: number[] }) | undefined => map && { ...board.plane(map, layer, forced), missing: [...board.missing] };
 /** Raise it when a scan holds something else than before, so that stored ones are made again */
-const SCAN_FORMAT = 1;
+const SCAN_FORMAT = 2;
 interface MapEntry { game: string; region: string; title: string; sha1: string; code: boolean }
 interface MapList { stamp: string; maps: MapEntry[] }
 
@@ -59,10 +59,10 @@ async function openBytes(file: Uint8Array<ArrayBuffer>, name: string, handle?: F
     const look = new SceneLook(() => ({ game: map.game, region: map.region, stamp: list.stamp, code: map.code, mapped: true, rom: rom.slice() }), `mapper ${SCAN_FORMAT} ${map.sha1} ${list.stamp}`);
     let scan: Scan;
     try { scan = await look.scan(); } catch (e) { look.close(); return say(`The scenes could not be read: ${(e as Error).message}`); }
-    if (scan.format !== SCENES_FORMAT || !scan.scenes.length) {
+    if (scan.format !== scan.reads || !scan.scenes.length) {
         look.close();
         return say(scan.format === undefined ? `The map of ${map.title} does not describe its scenes yet, so there is nothing to show here. Its files can be looked at one at a time in the ROM explorer.`
-            : scan.format !== SCENES_FORMAT ? `The map of ${map.title} describes its scenes in a form that this page does not read yet (format ${scan.format}).` : `The map of ${map.title} has no scenes.`);
+            : scan.format !== scan.reads ? `The map of ${map.title} describes its scenes in a form that this page does not read yet (format ${scan.format}).` : `The map of ${map.title} has no scenes.`);
     }
     open = { map, bytes: rom, look, scan, ids: sceneIds(scan.scenes) };
     say('');
@@ -118,8 +118,8 @@ async function select(index: number) {
     let got: SceneFiles;
     try { got = await look.files(scene, ids[index]); } catch (e) { if (mine === turn) { view.setAttribute('aria-busy', 'false'); $('about').textContent = `This scene could not be read: ${(e as Error).message}`; } return; }
     if (mine !== turn) return;
-    const views = new Map(got.files), board = boardOf(scene, views), layerMaps = [mapOf(scene, views, 1), mapOf(scene, views, 2)];
-    shown = { index, scene, got, views, board, maps: layerMaps, planes: [layerMaps[0] && planeOf(board, layerMaps[0].view, 1), layerMaps[1] && planeOf(board, layerMaps[1].view, 2)], blend: blendOf(scene.display) };
+    const views = new Map(got.files), board = new Board(scene, views, scan.metatile), layerMaps = [mapOf(scene, views, 1), mapOf(scene, views, 2)];
+    shown = { index, scene, got, views, board, maps: layerMaps, planes: [planeOf(board, layerMaps[0]?.view, 1, scene.display.forced?.[0]), planeOf(board, layerMaps[1]?.view, 2, scene.display.forced?.[1])], blend: blendOf(scene.display) };
     const option = [...$<HTMLSelectElement>('scene').options].find(o => o.value === String(index));
     if (option) option.selected = true;
     for (const [i, id] of ['layer1', 'layer2'].entries()) { const box = $<HTMLInputElement>(id); box.disabled = !shown.planes[i]; box.checked = !!shown.planes[i]; }
@@ -133,7 +133,7 @@ const stage = new Stage($<HTMLCanvasElement>('stage'), cell => fillCell(cell.x, 
 const layersShown = (): [boolean, boolean] => [$<HTMLInputElement>('layer1').checked, $<HTMLInputElement>('layer2').checked];
 function draw(keep: boolean) {
     if (!shown) return;
-    const { planes, blend, board, maps, scene } = shown, on = layersShown(), picture = mix(planes, on, blend, [board.rgb[0], board.rgb[1], board.rgb[2]]);
+    const { planes, blend, board, maps, scene } = shown, on = layersShown(), picture = mixed(planes, on, scene.display, board.words);
     const first = maps[on[0] && maps[0] ? 0 : 1]?.view ?? maps[0]?.view;
     stage.show(picture, first?.cell ?? { width: 16, height: 16 }, keep);
     const present: [boolean, boolean] = [!!planes[0], !!planes[1]], missing = new Set(planes.flatMap(p => p?.missing ?? []));
@@ -177,7 +177,7 @@ function fillBlocks() {
 }
 function fillTiles() {
     if (!shown) return;
-    const aside = $<HTMLSelectElement>('tiles-kind').value === 'sprites', line = Number($<HTMLSelectElement>('tiles-row').value), { picture, count } = paintTiles(shown.board, line, aside);
+    const aside = $<HTMLSelectElement>('tiles-kind').value === 'sprites', line = Number($<HTMLSelectElement>('tiles-row').value), { picture, count } = paintMemory(shown.board, line, aside);
     const loaded = (aside ? shown.board.spriteTiles : shown.board.tiles).filter(Boolean).length;
     put($<HTMLCanvasElement>('tiles'), picture, 2);
     $('tiles-text').textContent = loaded ? `${loaded} tiles for ${aside ? 'sprites' : 'the background'} in video memory, numbers ${hex(0, 3)} to ${hex(count - 1, 3)}, 16 in a row, in the colors of palette row ${line}.` : `The scene loads no tiles for ${aside ? 'sprites' : 'the background'}.`;

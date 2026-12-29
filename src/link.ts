@@ -1,6 +1,6 @@
 // Links: #game/region/scene. A scene is named by where its script starts in the ROM, six hex digits. Where a script
 // gives several scenes (one for each way through its branches), the later ones get a number: 0C8000.2 is the second.
-import type { Scene } from './pending-kit/scenes.ts';
+import type { Scene } from '@gaialabs/core';
 
 export interface Place { game: string; region: string; scene?: string }
 
