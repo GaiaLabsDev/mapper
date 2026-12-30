@@ -1,9 +1,9 @@
 {
   "name": "gaialabs-mapper",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
-  "description": "The GaiaLabs map viewer: the scenes of your own SNES ROM, in the browser",
+  "description": "Gaia Mapper: edit the scenes of your own SNES ROM, in the browser",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=24"

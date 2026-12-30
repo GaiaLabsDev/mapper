@@ -1,5 +1,14 @@
 # Changes
 
+## 0.3.0 (2026-12-30)
+
+- The editor has the layout, the look and the behaviour of gaia-mapper: the toolbar with the scene list, the "Layer N" list of files, Grid, block view, pattern mode, Resize, Nudge, export of the map as a picture, undo and redo; the metatiles of the edited layer on the left, 8 in a row; the tiles in video memory, the palette and the properties on the right; a status bar.
+- The map starts fitted to the window, the wheel zooms at the pointer from 0.25x to 32x, a left drag fills a rectangle on release, a right drag selects a pattern, the right button or Ctrl and a click picks.
+- New against 0.2.0: block view, pattern mode, nudging, the eye and the pencil of each layer, a save dialog for exports, Alt and a letter for the properties.
+- A start screen opens the ROM; the button "ROM" in the toolbar leads back to it.
+- Changed files are marked in the list of files, with Discard; a file that cannot be written back has its reason there.
+- Gone: the tool switch, the freehand stroke, the fixed zoom steps, the panels with the cell as a table, the colors as a list and the map as numbers.
+
 ## 0.2.0 (2026-12-30)
 
 - Editing, with the tool Edit: stamp metatiles on the map (a stroke is one step), take the metatile of a cell, change a part of a metatile (tile, palette row, flips, priority, the marks of the game), give it a tile by a click on the tiles, and resize the map from one of nine places. Undo and redo, 200 steps. A grid.

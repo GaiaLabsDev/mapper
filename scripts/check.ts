@@ -24,7 +24,7 @@ const withImports = (file: string, all = new Set<string>()): Set<string> => {
     if (!all.has(file)) { all.add(file); for (const [, next] of read(file).matchAll(/(?:from|import)\s*["']\.\/([^"']+)["']/g)) withImports(next, all); }
     return all;
 };
-const first = [...withImports('main.js'), 'style.css', 'index.html', 'theme/theme.css', 'theme/theme.js', 'theme/early.js', 'theme/logo.svg'].reduce((sum, f) => sum + gzipSync(read(f)).length, 0) / 1024
+const first = [...withImports('main.js'), 'style.css', 'editor.css', 'index.html', 'theme/theme.css', 'theme/theme.js', 'theme/early.js', 'theme/logo.svg'].reduce((sum, f) => sum + gzipSync(read(f)).length, 0) / 1024
     // The fonts of an English page on a computer without Consolas; woff2 is packed already
     + ['AtkinsonNext', 'GaiaLabsCutMono-BoldWide', 'GaiaLabsCutMono-Regular', 'JetBrainsMono'].reduce((sum, f) => sum + statSync(join(dist, `theme/fonts/${f}.woff2`)).size, 0) / 1024;
 if (first > 150) problems.push(`The page has ${first.toFixed(0)} KiB before a ROM is opened; the limit is 150`);

@@ -49,13 +49,13 @@ export function blendOf(display: Pick<Display, 'registers' | 'forced'>): Blend {
     };
 }
 
-const KINDS: Record<BlendKind, string> = { overlay: 'Layer 1 over layer 2', additive: 'Layer 2 added to layer 1', average: 'Layers added and halved', subtractive: 'Layer 2 subtracted from layer 1' };
-/** In words, for the page. @param present which layers the scene has a map for */
+const KINDS: Record<BlendKind, string> = { overlay: 'Layer 1 over Layer 2', additive: 'Additive blend', average: 'Additive blend (half)', subtractive: 'Subtractive blend' };
+/** In the words of the first Gaia Mapper, for the status bar. @param present which layers the scene has a map for */
 export function describeBlend(blend: Blend, present: Pair): string {
-    let text = present[0] && present[1] ? KINDS[blend.kind] : 'One layer';
-    if (blend.fixedColorMath) text += ' (the fade with the fixed color is not shown)';
-    if (blend.windowGatedMath) text += ' (the blend inside the color window is not shown)';
-    for (const i of [0, 1]) if (present[i] && !blend.main[i] && !blend.sub[i]) text += `; the game does not turn on layer ${i + 1}`;
+    let text = present[0] && present[1] ? KINDS[blend.kind] : 'Single layer';
+    if (blend.fixedColorMath) text += ' (fixed-color fade not shown)';
+    if (blend.windowGatedMath) text += ' (color-window blend not shown)';
+    for (const i of [0, 1]) if (present[i] && !blend.main[i] && !blend.sub[i]) text += `; layer ${i + 1} is not enabled in-game`;
     return text;
 }
 

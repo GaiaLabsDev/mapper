@@ -104,3 +104,25 @@ export function tileFor(old: number, shown: number, mask: number, page: number):
     const value = old & ~mask | shown & mask;
     return ((value & mask) | page) === shown ? value : undefined;
 }
+
+/**
+ * A map with all its cells moved by a number of cells. Cells that leave on one side come back on the other when `wrap`
+ * is set; else they are lost and the cells that become free hold `fill`.
+ */
+export function nudged(view: TilemapView, dx: number, dy: number, wrap: boolean, fill = 0): TilemapView {
+    const { width, height } = view, move = <T extends Uint8Array | Uint16Array>(from: T, empty: number): T => {
+        const to = new (from.constructor as new (n: number) => T)(from.length);
+        to.fill(empty);
+        for (let y = 0; y < height; y++) {
+            let sy = y - dy;
+            if (wrap) sy = (sy % height + height) % height; else if (sy < 0 || sy >= height) continue;
+            for (let x = 0; x < width; x++) {
+                let sx = x - dx;
+                if (wrap) sx = (sx % width + width) % width; else if (sx < 0 || sx >= width) continue;
+                to[y * width + x] = from[sy * width + sx];
+            }
+        }
+        return to;
+    };
+    return { ...view, tiles: move(view.tiles, fill), ...view.palettes && { palettes: move(view.palettes, 0) }, ...view.flags && { flags: move(view.flags, 0) } };
+}

@@ -3,110 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GaiaLabs map viewer</title>
-<meta name="description" content="Open your own SNES ROM and look at its scenes: the maps, the metatiles, the tiles and the colors, as the game puts them together. The ROM stays on your device.">
+<title>Gaia Mapper</title>
+<meta name="description" content="Open your own SNES ROM and edit its maps in the browser: stamp metatiles, change them, resize a map, and export the files. The ROM stays on your device.">
 <link rel="icon" href="theme/favicon.ico" sizes="48x48"><link rel="icon" href="theme/favicon-32x32.png" type="image/png"><link rel="apple-touch-icon" href="theme/apple-touch-icon.png">
 <script src="theme/early.js"></script>
 <link rel="stylesheet" href="theme/theme.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="editor.css">
 <link rel="modulepreload" href="main.js">
 <script type="module" src="theme/theme.js"></script>
 </head>
 <body>
-<div id="page" data-state="start">
+<div id="page">
 <header class="gl-bar">
-  <h1><a href="../"><img src="theme/logo.svg" width="165" height="30" alt="GaiaLabs, main site"></a> <span>Map viewer</span></h1>
-  <p id="game"><b id="title"></b></p>
+  <h1><a href="../"><img src="theme/logo.svg" width="165" height="30" alt="GaiaLabs, main site"></a> <span>Gaia Mapper</span></h1>
   <div id="tools" class="gl-deep">
-    <input type="file" id="file2" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button quiet small" for="file2">Open a ROM</label>
-    <a class="gl-button quiet small" href="#" id="home">Your ROMs</a>
     <label class="theme">Theme <select data-gl-picker><option value="auto">Like my computer</option><option value="harbor">Harbor</option><option value="shoreline">Shoreline</option><option value="night">Night shift</option></select></label>
   </div>
 </header>
 <main>
   <section id="start" class="gl-deep" aria-labelledby="start-title">
     <div class="gl-window game gl-deep">
-      <h2 id="start-title">Look at the scenes of your own SNES ROM</h2>
-      <p>Open a ROM and see each scene as the game puts it together: its maps, metatiles, tiles and colors. This works for the games whose map in GaiaLabs describes its scenes.</p>
+      <h2 id="start-title">Edit the maps of your own SNES ROM</h2>
+      <p>Open a ROM and edit its scenes: stamp metatiles on the maps, change the metatiles, resize a map, and export the files. This works for the games whose map in GaiaLabs describes its scenes.</p>
       <p id="message" role="status"></p>
-      <p class="gl-actions"><input type="file" id="file" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button" for="file">Open a ROM</label></p>
+      <p class="gl-actions"><input type="file" id="file" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button" for="file">Open a ROM</label> <button type="button" class="gl-button quiet" id="back" hidden>Back to the editor</button></p>
       <p class="fine">Or drop a file anywhere on this page. The ROM stays on your device: nothing of it is uploaded.</p>
       <div id="shelf" hidden><h3>Your ROMs in this browser</h3><p class="fine">The GaiaLabs tools on this site share this list.</p><ul></ul></div>
       <p class="fine">No ROMs are provided here. GaiaLabs is a fan project, not affiliated with the rights holders of the games. The maps come from <a href="https://github.com/GaiaLabsDev/gaia-games">gaia-games</a>.</p>
     </div>
   </section>
-  <div id="work" hidden>
-    <nav id="scenes" aria-label="Scenes">
-      <label for="filter">Scenes <span id="count" class="fine"></span></label>
-      <input id="filter" type="search" placeholder="Filter by name" autocomplete="off" spellcheck="false" aria-controls="scene">
-      <select id="scene" size="12" aria-label="Scene"></select>
-      <p class="gl-actions"><button type="button" class="gl-button quiet small" id="keep" hidden>Keep a copy in this browser</button></p>
-      <p id="kept" class="fine" role="status"></p>
-    </nav>
-    <section id="view" class="gl-deep" aria-labelledby="scene-name" aria-busy="false">
-      <div id="bar">
-        <h2 id="scene-name"></h2>
-        <fieldset id="tool" class="row"><legend>Tool</legend>
-          <label><input type="radio" name="tool" id="tool-look" value="look" checked> Look</label>
-          <label><input type="radio" name="tool" id="tool-edit" value="edit"> Edit</label>
-        </fieldset>
-        <div id="steps" class="zoom" hidden><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" disabled>Redo</button></div>
-        <fieldset id="layers" class="row"><legend>Show</legend>
-          <label><input type="checkbox" id="layer1" checked> Layer 1</label>
-          <label><input type="checkbox" id="layer2" checked> Layer 2</label>
-          <label><input type="checkbox" id="grid"> Grid</label>
-        </fieldset>
-        <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="fit">Whole map</button><span id="zoom" aria-hidden="true"></span></div>
-        <button type="button" class="gl-button quiet small" id="png">Save as a picture</button>
-      </div>
-      <canvas id="stage" tabindex="0" role="application" aria-label="Map of the scene. Arrow keys move the selected cell; plus and minus zoom. With the tool Edit, Enter stamps the metatile and I takes the one that is there. The same is under Details as text and as buttons." aria-describedby="about cell-text"></canvas>
-      <p id="about" role="status"></p>
-      <p id="note" class="fine" role="status"></p>
+</main>
+</div>
+
+<div id="editor" hidden aria-busy="false">
+  <header id="toolbar">
+    <div class="toolbar-group">
+      <span class="app-title">Gaia Mapper</span>
+      <select id="scene-selector" aria-label="Scene" disabled>
+        <option value="">-- Select Scene --</option>
+      </select>
+    </div>
+    <div class="toolbar-group" style="position:relative">
+      <button type="button" id="btn-layer" class="mode-btn dropdown-trigger" title="Scene assets" aria-haspopup="true" aria-expanded="false" aria-controls="asset-dropdown">Layer 1 &#x25BE;</button>
+      <div id="asset-dropdown" class="asset-dropdown"></div>
+      <button type="button" id="btn-grid" class="mode-btn" title="Toggle grid overlay" aria-pressed="false">Grid</button>
+      <button type="button" id="btn-block-view" class="mode-btn" title="Show block collision overlay" aria-label="Show block collision overlay" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.1"/><rect x="1" y="8" width="12" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.1"/><line x1="7" y1="1" x2="7" y2="6" stroke="currentColor" stroke-width="1"/><line x1="4" y1="8" x2="4" y2="13" stroke="currentColor" stroke-width="1"/><line x1="10" y1="8" x2="10" y2="13" stroke="currentColor" stroke-width="1"/></svg></button>
+      <button type="button" id="btn-pattern" class="mode-btn" title="Pattern stamp mode (right-drag to select)" aria-label="Pattern stamp mode (right-drag to select)" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="8" rx=".5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2.5 1.5"/><path d="M9 10.5l2 2.5M11 10.5l-2 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+      <span class="dropdown-wrap">
+        <button type="button" id="btn-resize" class="mode-btn" title="Resize tilemap" aria-label="Resize tilemap" aria-haspopup="true" aria-expanded="false" aria-controls="resize-dropdown"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="3" width="6" height="6" rx=".5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1"/><rect x="5" y="1" width="8" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+        <div id="resize-dropdown" class="resize-dropdown">
+          <div class="resize-field">
+            <label for="resize-width">Width</label>
+            <input type="number" id="resize-width" min="1" value="2">
+          </div>
+          <div class="resize-field">
+            <label for="resize-height">Height</label>
+            <input type="number" id="resize-height" min="1" value="2">
+          </div>
+          <div class="resize-field">
+            <span class="resize-label" id="resize-anchor-label">Anchor</span>
+            <div id="resize-anchor" class="anchor-grid" role="group" aria-labelledby="resize-anchor-label">
+              <button type="button" class="anchor-cell" data-anchor="top-left" title="Top Left" aria-label="Top Left" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="top-center" title="Top Center" aria-label="Top Center" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell active" data-anchor="top-right" title="Top Right" aria-label="Top Right" aria-pressed="true"></button>
+              <button type="button" class="anchor-cell" data-anchor="middle-left" title="Middle Left" aria-label="Middle Left" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="middle-center" title="Center" aria-label="Center" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="middle-right" title="Middle Right" aria-label="Middle Right" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="bottom-left" title="Bottom Left" aria-label="Bottom Left" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="bottom-center" title="Bottom Center" aria-label="Bottom Center" aria-pressed="false"></button>
+              <button type="button" class="anchor-cell" data-anchor="bottom-right" title="Bottom Right" aria-label="Bottom Right" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="resize-info" id="resize-info"></div>
+          <div class="resize-actions">
+            <button type="button" id="resize-cancel" class="resize-btn">Cancel</button>
+            <button type="button" id="resize-confirm" class="resize-btn primary">Resize</button>
+          </div>
+        </div>
+      </span>
+      <span class="dropdown-wrap">
+        <button type="button" id="btn-nudge" class="mode-btn" title="Nudge tilemap" aria-label="Nudge tilemap" aria-haspopup="true" aria-expanded="false" aria-controls="nudge-dropdown"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1l2.5 3H8v3h3V5.5L14 8l-3 2.5V9H8v3h1.5L7 14l-2.5-2H6V9H3v1.5L0 8l3-2.5V7h3V4H4.5z" fill="currentColor"/></svg></button>
+        <div id="nudge-dropdown" class="nudge-dropdown">
+          <div class="nudge-pad">
+            <button type="button" class="nudge-arrow nudge-up" data-dir="up" title="Nudge up" aria-label="Nudge up">&#x25B2;</button>
+            <button type="button" class="nudge-arrow nudge-left" data-dir="left" title="Nudge left" aria-label="Nudge left">&#x25C0;</button>
+            <input type="number" id="nudge-amount" class="nudge-amount" min="1" max="255" value="1" title="Amount (metatiles)" aria-label="Amount (metatiles)">
+            <button type="button" class="nudge-arrow nudge-right" data-dir="right" title="Nudge right" aria-label="Nudge right">&#x25B6;</button>
+            <button type="button" class="nudge-arrow nudge-down" data-dir="down" title="Nudge down" aria-label="Nudge down">&#x25BC;</button>
+          </div>
+          <label class="nudge-wrap-label"><input type="checkbox" id="nudge-wrap" checked> Wrap</label>
+        </div>
+      </span>
+      <button type="button" id="btn-export-image" class="mode-btn" title="Export map image (PNG, visible layers as shown)" aria-label="Export map image (PNG, visible layers as shown)" disabled><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="2" width="12" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="4.5" cy="5.5" r="1.2" fill="currentColor"/><path d="M1.5 11l3.5-3.5 2.5 2.5 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" id="btn-undo" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" disabled>&#x21B6;</button>
+      <button type="button" id="btn-redo" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" disabled>&#x21B7;</button>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <div class="toolbar-group">
+      <span class="dropdown-wrap">
+        <button type="button" id="btn-rom" class="mode-btn dropdown-trigger" title="The ROM that is open" aria-haspopup="true" aria-expanded="false" aria-controls="rom-dropdown">ROM &#x25BE;</button>
+        <div id="rom-dropdown" class="rom-dropdown">
+          <div id="rom-title" class="rom-title"></div>
+          <div id="rom-kept" class="resize-info" role="status"></div>
+          <button type="button" id="rom-keep" class="resize-btn" hidden>Keep a copy in this browser</button>
+          <button type="button" id="rom-home" class="resize-btn">Open another ROM</button>
+        </div>
+      </span>
+      <a href="https://github.com/GaiaLabsDev/mapper#readme" target="_blank" rel="noopener" class="toolbar-link" title="Documentation on GitHub">Docs</a>
+    </div>
+  </header>
+
+  <div id="editor-layout">
+    <aside id="panel-left">
+      <section id="tileset-picker-panel" class="panel">
+        <h3 id="picker-title">Tileset</h3>
+        <canvas id="tileset-picker-canvas" tabindex="0" role="application" aria-labelledby="picker-title" aria-describedby="picker-text"></canvas>
+        <p id="picker-text" class="out">The metatiles of the layer that is edited, 8 in a row. A click selects one and one of its four parts. The arrow keys move the selection, and Tab with the arrow keys the part.</p>
+      </section>
+    </aside>
+
+    <section id="panel-main" aria-label="Map">
+      <canvas id="main-canvas" tabindex="0" role="application" aria-label="Map of the scene. The arrow keys move a cell marker, Enter stamps the selected metatile there, I picks the metatile that is there; plus and minus zoom." aria-describedby="status-coords"></canvas>
     </section>
-    <aside id="panel" aria-label="Details">
-      <details open id="d-edit" hidden><summary>Edit</summary>
-        <p id="edit-text" class="fine"></p>
-        <p class="fields"><label>Layer <select id="edit-layer"><option value="1">Layer 1</option><option value="2">Layer 2</option></select></label>
-          <label>Metatile <input id="edit-block" type="number" min="0" max="255" value="0" inputmode="numeric"></label>
-          <label>Part <select id="edit-part"><option value="0">Top left</option><option value="1">Top right</option><option value="2">Bottom left</option><option value="3">Bottom right</option></select></label></p>
-        <p class="gl-actions"><button type="button" class="gl-button quiet small" id="stamp-here">Stamp on the selected cell</button> <button type="button" class="gl-button quiet small" id="take-here">Take from the selected cell</button></p>
-        <fieldset id="part"><legend>This part of the metatile</legend>
-          <p id="part-text" class="fine"></p>
-          <p class="fields"><label>Tile <input id="part-tile" type="number" min="0" inputmode="numeric"></label>
-            <label>Palette row <select id="part-row"></select></label></p>
-          <p class="fields"><label><input type="checkbox" id="part-flipx"> Flipped across</label>
-            <label><input type="checkbox" id="part-flipy"> Flipped down</label>
-            <label><input type="checkbox" id="part-priority"> Priority</label><span id="part-marks" class="fields"></span></p>
-          <p class="fine">A click on a tile under Tiles gives this part that tile.</p>
-        </fieldset>
-        <details id="d-size"><summary>Size of the map</summary>
-          <p id="size-text" class="fine"></p>
-          <p class="fields"><label>Width in cells <input id="size-width" type="number" min="1" inputmode="numeric"></label> <label>Height in cells <input id="size-height" type="number" min="1" inputmode="numeric"></label></p>
-          <fieldset id="anchor"><legend>What is there stays at the</legend></fieldset>
-          <p class="gl-actions"><button type="button" class="gl-button quiet small" id="resize">Resize</button></p>
-        </details>
-        <h3>Your changes</h3>
-        <p id="work-text" class="fine"></p><ul id="work-list"></ul>
-      </details>
-      <details open id="d-cell"><summary>Selected cell</summary><p id="cell-text" class="fine">Click a cell of the map, or move with the arrow keys while the map has the focus.</p><div class="scroll"><table id="cell"></table></div></details>
-      <details open id="d-blocks"><summary>Metatiles</summary>
-        <p><label>Of <select id="blocks-layer"><option value="1">Layer 1</option><option value="2">Layer 2</option></select></label></p>
-        <p id="blocks-text" class="fine"></p><div class="scroll"><canvas id="blocks" class="sheet" role="img" aria-labelledby="blocks-text"></canvas></div></details>
-      <details id="d-tiles"><summary>Tiles</summary>
-        <p><label>For <select id="tiles-kind"><option value="bg">The background</option><option value="sprites">Sprites</option></select></label> <label>Palette row <select id="tiles-row"></select></label></p>
-        <p id="tiles-text" class="fine"></p><div class="scroll"><canvas id="tiles" class="sheet" role="img" aria-labelledby="tiles-text"></canvas></div></details>
-      <details id="d-colors"><summary>Colors</summary>
-        <p id="colors-text" class="fine"></p><canvas id="colors" class="sheet" role="img" aria-labelledby="colors-text"></canvas>
-        <details id="d-colors-list"><summary>The colors as text</summary><ol id="colors-list" start="0"></ol></details></details>
-      <details id="d-files"><summary>Files of this scene</summary><div class="scroll"><table id="files"></table></div><ul id="skipped"></ul>
-        <h3>Export and import</h3><p class="fine">A file as the tools of the map extract it from the ROM: unpacked, ready for a patch. An imported file takes the place of the one in the scene, and can be taken back with Undo.</p><ul id="exports"></ul>
-        <input type="file" id="import-file" class="file" aria-label="File to import" tabindex="-1"></details>
-      <details id="d-text"><summary>The map as text</summary><p class="fine">The metatile number of each cell, in hex, row by row.</p><div id="map-text"></div></details>
+
+    <aside id="panel-right">
+      <section id="gfx-panel" class="panel">
+        <h3 id="gfx-title">VRAM Tiles</h3>
+        <canvas id="gfx-canvas" role="img" aria-labelledby="gfx-title" aria-describedby="gfx-text"></canvas>
+        <p id="gfx-text" class="out"></p>
+      </section>
+      <section id="palette-panel" class="panel">
+        <h3 id="palette-title">Palette</h3>
+        <canvas id="palette-canvas" role="img" aria-labelledby="palette-title" aria-describedby="palette-text"></canvas>
+        <p id="palette-text" class="out"></p>
+      </section>
+      <section id="properties-panel" class="panel">
+        <h3>Properties</h3>
+        <div id="prop-controls">
+          <label title="Alt+H"><input type="checkbox" id="prop-hflip"> <u>H</u>-Flip</label>
+          <label title="Alt+V"><input type="checkbox" id="prop-vflip"> <u>V</u>-Flip</label>
+          <label title="Alt+P"><input type="checkbox" id="prop-priority"> <u>P</u>riority</label>
+          <div id="prop-marks"></div>
+          <div class="prop-row">
+            <span>Tile: </span><span id="prop-tile-index">--</span>
+          </div>
+          <div class="prop-row">
+            <span>Palette: </span><span id="prop-palette-index">--</span>
+          </div>
+          <div class="out">
+            <label>Tile number of the selected part <input type="number" id="prop-tile" min="0"></label>
+            <label>Palette row of the selected part <select id="prop-row"></select></label>
+          </div>
+        </div>
+      </section>
     </aside>
   </div>
-</main>
-<dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><p class="gl-actions"><button value="yes" class="gl-button" id="ask-yes"></button> <button value="no" class="gl-button quiet">Cancel</button></p></form></dialog>
-<p id="live" aria-live="polite"></p>
+
+  <footer id="status-bar">
+    <span id="status-coords">--</span>
+    <span id="status-info" role="status" aria-live="polite">Ready</span>
+  </footer>
+
+  <input type="file" id="file-import" class="out" aria-label="File to import" tabindex="-1">
+  <dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="resize-actions"><button value="no" class="resize-btn">Cancel</button><button value="yes" class="resize-btn primary" id="ask-yes"></button></div></form></dialog>
 </div>
 <noscript>This page needs JavaScript: it reads your ROM in the browser.</noscript>
 <script type="module" src="main.js"></script>
