@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as core from '@gaialabs/core';
-import { filesOf, scanOf } from '../src/scene-files.ts';
+import { encodeFile, filesOf, saveOf, scanOf } from '../src/scene-files.ts';
 
 const TILES = 0x100, COLORS = 0x200;
 const tileBytes = new Uint8Array(64 * 32), colorBytes = new Uint8Array(64);
@@ -23,7 +23,7 @@ test('the files of a scene are decoded once each, and a load that cannot be show
     const files = new Map([
         ['tiles', { name: 'tiles', start: TILES, type: 'Tiles' }], ['colors', { name: 'colors', start: COLORS, type: 'Colors' }], ['plain', { name: 'plain', start: 0x600, type: 'Plain' }],
     ]);
-    const root = { fileTypes: { Tiles: { view: { codec: 'snes-planar', bpp: 4 } }, Colors: { view: { codec: 'bgr555' } }, Plain: {} } };
+    const root = { fileTypes: { Tiles: { extension: 'bin', view: { codec: 'snes-planar', bpp: 4 } }, Colors: { extension: 'pal', view: { codec: 'bgr555' } }, Plain: { extension: 'dat' } } };
     const bytes: Record<string, Uint8Array> = { tiles: tileBytes, colors: colorBytes, plain: new Uint8Array(8) };
     const desk: any = {
         decode: async (source: any) => { const { bytes, file, type } = desk.bytesOf(undefined, source), spec = core.viewOf(file, type); if (!spec) throw new Error('This region has no view'); return { view: core.decodeView(bytes, spec), spec, bytes, packed: false }; },
@@ -36,7 +36,23 @@ test('the files of a scene are decoded once each, and a load that cannot be show
             { kind: 'blocks', file: COLORS, from: 0, to: 8, dest: 0, layers: 1 }, { kind: 'map', file: 0x600, from: 0, to: 0, dest: 0, layers: 1 }, { kind: 'sprites', file: 0x777, from: 0, to: 0, dest: 0, layers: 0 },
         ],
     }, desk);
-    assert.deepEqual(got.files.map(([at, f]) => [at, f.name, f.type, f.view.format]), [[TILES, 'tiles', 'Tiles', 'indexed-image']]);
+    assert.deepEqual(got.files.map(([at, f]) => [at, f.name, f.type, f.view.format, f.extension, f.save]), [[TILES, 'tiles', 'Tiles', 'indexed-image', 'bin', true]]);
+    // A file in its extracted form, from its view: untouched, it is the bytes that were read
+    const out = await encodeFile({ file: 'tiles', view: got.files[0][1].view }, desk);
+    assert.deepEqual([out.name, out.bytes], ['tiles.bin', tileBytes]);
+    await assert.rejects(encodeFile({ file: 'plain', view: got.files[0][1].view }, desk), /names no view/);
+    await assert.rejects(encodeFile({ file: 'none', view: got.files[0][1].view }, desk), /no file called none/);
     assert.deepEqual(got.skipped.map(s => [s.name, s.why]), [['colors', 'Its view is palette; blocks need tilemap'], ['plain', 'The map names no view for it'], [undefined, 'The map has no file at this place']]);
     await assert.rejects(filesOf({ at: 0, name: '', display: { shifted: true }, loads: [] }, { ...desk, game: Promise.resolve(undefined) }), /no map for this ROM/);
+});
+
+test('a file can be saved only when its codec writes, and writes the untouched view back to the bytes that were read', () => {
+    const spec = { codec: 'bgr555' }, bytes = Uint8Array.from([1, 2, 3, 4]), view = core.decodeView(bytes, spec);
+    assert.equal(saveOf(view, spec, bytes), true);
+    // Codecs of a game: one that only reads, one that loses a byte, one that changes one, one that fails
+    const own = (encode?: (v: any) => Uint8Array) => ({ own: { decode: () => view, ...encode && { encode } } });
+    assert.equal(saveOf(view, { codec: 'own' }, bytes, own()), 'Its format (own) can only be read');
+    assert.equal(saveOf(view, { codec: 'own' }, bytes, own(() => bytes.subarray(1))), 'Written back unchanged it has 3 bytes, not the 4 of the ROM');
+    assert.equal(saveOf(view, { codec: 'own' }, bytes, own(() => Uint8Array.from([1, 2, 9, 4]))), 'Written back unchanged it differs from the ROM, first at byte 2');
+    assert.equal(saveOf(view, { codec: 'own' }, bytes, own(() => { throw new Error('too large'); })), 'It cannot be written back: too large');
 });

@@ -1,11 +1,11 @@
 // The page: opens a ROM, lists its scenes, and shows one. It names no game: which games have scenes, their maps say.
 import { inspect, Look, openLibrary, rememberRom, type Entry, type Problem } from '@gaialabs/library';
-import { Board, factsOf, mapOf, paintColors, paintMemory, paintMetatiles, type Picture, type Plane } from '@gaialabs/view';
+import { Board, encodePng, factsOf, mapOf, paintColors, paintMemory, paintMetatiles, type Picture, type Plane } from '@gaialabs/view';
 import type { Load, Scene, TilemapView, View } from '@gaialabs/core';
 import { blendOf, describeBlend, mixed, type Blend } from './mix.ts';
 import { linkTo, readLink, sceneIds } from './link.ts';
 import { Stage } from './stage.ts';
-import type { Scan, SceneFiles } from './types.ts';
+import type { Extracted, Scan, SceneFile, SceneFiles } from './types.ts';
 
 const TITLE = 'GaiaLabs map viewer';
 /** A layer as the scene paints it, and the tile numbers it asks for that the scene does not load */
@@ -22,6 +22,8 @@ const say = (text: string) => { $('message').textContent = text; $('live').textC
 
 class SceneLook extends Look<Scan> {
     files(scene: Scene, id: string): Promise<SceneFiles> { return this.keep(`files ${id}`, () => this.ask('files', { scene })); }
+    /** A file in its extracted form, from the view as it is now */
+    encode(file: string, view: View): Promise<Extracted> { return this.ask('encode', { file, view }); }
 }
 
 let maps: Promise<MapList> | undefined;
@@ -32,7 +34,7 @@ const library = openLibrary().catch(() => undefined);
 interface Open { map: MapEntry; bytes: Uint8Array<ArrayBuffer>; look: SceneLook; scan: Scan; ids: string[] }
 let open: Open | undefined;
 /** The scene that is shown */
-interface Shown { index: number; scene: Scene; got: SceneFiles; views: Map<number, { view: View; name: string }>; board: Board; maps: ({ load: Load; view: TilemapView } | undefined)[]; planes: [(Plane & { missing: number[] }) | undefined, (Plane & { missing: number[] }) | undefined]; blend: Blend }
+interface Shown { index: number; scene: Scene; got: SceneFiles; views: Map<number, SceneFile>; board: Board; maps: ({ load: Load; view: TilemapView } | undefined)[]; planes: [(Plane & { missing: number[] }) | undefined, (Plane & { missing: number[] }) | undefined]; blend: Blend }
 let shown: Shown | undefined, turn = 0;
 
 const PROBLEMS: Record<Problem, string> = {
@@ -192,6 +194,13 @@ function fillPanel() {
     $<HTMLDetailsElement>('d-colors-list').open = false; $('colors-list').replaceChildren();
     $('files').replaceChildren(row(['What', 'File', 'From', 'To', 'Lands at', 'Layers', 'For'], 'th'), ...scene.loads.map(l => row([l.kind, views.get(l.file)?.name ?? got.skipped.find(s => s.load.file === l.file)?.name ?? hex(l.file, 6),
         String(l.from), l.to ? String(l.to) : 'end', String(l.dest), l.layers ? l.layers === 3 ? '1 and 2' : String(l.layers) : '', l.aside ? 'sprites' : l.kind === 'tiles' ? 'background' : ''])));
+    // Each file once, with what can be done with it
+    $('exports').replaceChildren(...[...views.values()].map(file => {
+        const li = el('li', `${file.name}.${file.extension}`);
+        if (file.save === true) { const button = el('button', 'Export', { type: 'button', className: 'gl-button quiet small' }); button.setAttribute('aria-label', `Export ${file.name}.${file.extension}`); button.addEventListener('click', () => exportFile(file)); li.append(' ', button); }
+        else li.append(el('span', ` cannot be exported or changed. ${file.save}.`, { className: 'fine' }));
+        return li;
+    }));
     $('skipped').replaceChildren(...got.skipped.map(s => el('li', `${s.name ?? hex(s.load.file, 6)} (${s.load.kind}) is not shown: ${s.why}`)));
     $<HTMLDetailsElement>('d-text').open = false; $('map-text').replaceChildren();
 }
@@ -207,6 +216,28 @@ $('d-colors-list').addEventListener('toggle', () => {
 $('d-text').addEventListener('toggle', () => {
     if (!shown || !$<HTMLDetailsElement>('d-text').open || $('map-text').childElementCount) return;
     $('map-text').replaceChildren(...shown.maps.flatMap((m, i) => m ? [el('h3', `Layer ${i + 1}, ${m.view.width} by ${m.view.height}`), el('pre', Array.from({ length: m.view.height }, (_, y) => Array.from(m.view.tiles.subarray(y * m.view.width, (y + 1) * m.view.width), n => n.toString(16).toUpperCase().padStart(3, '0')).join(' ')).join('\n'))] : []));
+});
+
+// ---- Files for the visitor ----
+function download(name: string, bytes: Uint8Array<ArrayBuffer>, type = 'application/octet-stream') {
+    const address = URL.createObjectURL(new Blob([bytes], { type }));
+    el('a', '', { href: address, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(address), 10_000);
+}
+async function exportFile(file: SceneFile) {
+    if (!open) return;
+    try { const { name, bytes } = await open.look.encode(file.name, file.view); download(name, bytes); say2(`${name} is saved, as the tools of the map extract it.`); }
+    catch (e) { say2(`${file.name} could not be exported: ${(e as Error).message}`); }
+}
+/** A message while a ROM is open */
+const say2 = (text: string) => { $('note').textContent = text; $('live').textContent = text; };
+$('png').addEventListener('click', async () => {
+    if (!shown || !open) return;
+    const { planes, board, scene, index } = shown, picture = mixed(planes, layersShown(), scene.display, board.words);
+    if (!picture) return say2(planes[0] || planes[1] ? 'There is no map to save: no layer is shown.' : 'This scene has no map to save.');
+    const name = `${open.map.game}-${open.map.region}-${open.ids[index]}.png`;
+    download(name, (await encodePng(picture)).slice(), 'image/png');
+    say2(`${name} is saved: the map as it is shown, ${picture.width} by ${picture.height} pixels.`);
 });
 
 // ---- Controls ----

@@ -25,7 +25,7 @@ npm install --no-save --no-package-lock ../gaia-kit/packages/core ../gaia-kit/pa
 
 To build with maps that are not on `main` yet, name a folder: `GAIA_GAMES=../gaia-games npm run build` (in PowerShell: `$env:GAIA_GAMES='../gaia-games'; npm run build`).
 
-Work on the branch `dev`. The workflow in `.github/workflows/site.yml` is prepared and not in use.
+Work on the branch `dev`. The workflow in `.github/workflows/site.yml` builds `main` and publishes it at https://gaialabsdev.github.io/mapper/; only User merges into `main`.
 
 ## Folders
 
@@ -33,7 +33,7 @@ Work on the branch `dev`. The workflow in `.github/workflows/site.yml` is prepar
 |---|---|
 | `src/main.ts`, `index.html`, `style.css` | The page: opening a ROM, the list of scenes, the details |
 | `src/stage.ts` | The map on a canvas: move, zoom, one selected cell |
-| `src/worker.ts`, `src/scene-files.ts` | The game worker of `@gaialabs/library`, with the scan for scenes and the job that decodes the files of one |
+| `src/worker.ts`, `src/scene-files.ts` | The game worker of `@gaialabs/library`, with the scan for scenes, the job that decodes the files of one, and the job that writes a file back from its view |
 | `src/link.ts` | Links: `#game/region/scene` |
 | `src/mix.ts` | The words for the mix of the two layers, and the call of `compose` of `@gaialabs/view` |
 | `scripts/` | Build, check of the build, preview, theme |
@@ -47,6 +47,7 @@ Work on the branch `dev`. The workflow in `.github/workflows/site.yml` is prepar
 - **The page names no game**, no scene command and no table of one: `test/page.test.ts` checks it. What a game needs goes into its code in gaia-games.
 - **A tool does not read a scene table itself.** Everything goes through `readScenes` of `@gaialabs/core`, and every picture through `@gaialabs/view`. Code that another tool could use belongs in gaia-kit, not here.
 - **Everything a canvas shows is also there as text:** the sizes and the blend under the map, the selected cell as a table, the colors as a list, the map as numbers.
+- **A file is written only by its codec, and only when that is safe.** The worker writes each untouched view back (`saveOf`): a file whose codec has no `encode`, or gives other bytes than were read, can be neither exported nor changed, and the page says why.
 - **Real controls with names:** buttons, selects and checkboxes with labels; the map takes the focus and the arrow keys. Work in progress is marked with `aria-busy`.
 - **All addresses are relative**, so that the page works at any path. Links are `#game/region/scene`, where the scene is the place of its script in the ROM in hex; a script that gives several scenes numbers the later ones (`0C8000.2`).
 - **The stores are shared.** The library of ROMs and the scans belong to all GaiaLabs tools on one address (`@gaialabs/library`); never change their names here.
