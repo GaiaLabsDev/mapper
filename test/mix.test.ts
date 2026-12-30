@@ -21,8 +21,8 @@ test('without registers, layer 1 covers layer 2, and a place without a pixel sta
     assert.deepEqual([blend.main, blend.sub, blend.forced], [[true, true], [false, false], [false, false]]);
     const out = mixed([plane(8, 8, 1, { holes: [1, 2] }), plane(8, 8, 2, { holes: [1] })], [true, true], {}, words);
     assert.deepEqual([pixel(out, 0), pixel(out, 1), pixel(out, 2)], [RED, CLEAR, BLUE]);
-    assert.equal(describeBlend(blend, [true, true]), 'Layer 1 over layer 2');
-    assert.equal(describeBlend(blend, [true, false]), 'One layer');
+    assert.equal(describeBlend(blend, [true, true]), 'Layer 1 over Layer 2');
+    assert.equal(describeBlend(blend, [true, false]), 'Single layer');
 });
 
 test('a tile of layer 2 with priority is above layer 1 without it', () => {
@@ -48,12 +48,12 @@ test('the sub screen is added, halved or subtracted where the layer of the main 
 test('math with the fixed color or inside the window is named and not drawn', () => {
     const fixed = { registers: { tm: 3, ts: 0, cgwsel: 0, cgadsub: 0x41 } };
     assert.deepEqual([blendOf(fixed).kind, blendOf(fixed).fixedColorMath], ['overlay', true]);
-    assert.match(describeBlend(blendOf(fixed), [true, true]), /fixed color is not shown/);
+    assert.match(describeBlend(blendOf(fixed), [true, true]), /fixed-color fade not shown/);
     assert.deepEqual(pixel(mixed([plane(8, 8, 1), plane(8, 8, 2)], [true, true], fixed, words), 0), RED);
     const gated = { registers: { tm: 1, ts: 2, cgwsel: 0x12, cgadsub: 0x01 } };
     assert.deepEqual([blendOf(gated).kind, blendOf(gated).windowGatedMath], ['overlay', true]);
     assert.deepEqual(pixel(mixed([plane(8, 8, 1), plane(8, 8, 2)], [true, true], gated, words), 0), RED);
-    assert.match(describeBlend(blendOf({ registers: { tm: 1, ts: 0, cgwsel: 0, cgadsub: 0 } }), [true, true]), /does not turn on layer 2/);
+    assert.match(describeBlend(blendOf({ registers: { tm: 1, ts: 0, cgwsel: 0, cgadsub: 0 } }), [true, true]), /layer 2 is not enabled in-game/);
 });
 
 test('one layer alone is shown as it is, layer 2 repeats under a larger layer 1, and nothing shown gives nothing', () => {

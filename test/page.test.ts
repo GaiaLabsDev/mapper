@@ -1,5 +1,5 @@
-// Rules of this page that a type check does not see: it knows no game, uses the colors of the theme only, and every
-// canvas has its text.
+// Rules of this page that a type check does not see: it knows no game, its start screen uses the colors of the theme
+// only, and every canvas has its text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -10,17 +10,21 @@ const sources = (readdirSync(join(root, 'src'), { recursive: true }) as string[]
 
 test('no file of the page or its scripts names a game, a scene command or a table of one', () => {
     // The ids of the games of gaia-games, and names that only a game's own code may know
-    const words = /\b(iog|blazer|robotrek|terranigma|brainlord|evermore|harvestmoon|demonscrest|mariokart|dkc|rs1|illusion of gaia|soul blazer|bitmap|tileset|tilemap|spritemap|asset8|display-mode|sprite-setup|display_preset_table|SceneProfileList|bg_setups)\b/i;
+    const words = /\b(iog|blazer|robotrek|terranigma|brainlord|evermore|harvestmoon|demonscrest|mariokart|dkc|rs1|illusion of gaia|soul blazer|spritemap|asset8|display-mode|sprite-setup|display_preset_table|SceneProfileList|bg_setups)\b/i;
     for (const file of [...sources.map(f => `src/${f}`), 'scripts/build.ts', 'scripts/check.ts']) {
-        // `format: 'tilemap'` is a view format of core, not a command
-        const text = read(file).replaceAll(/'tilemap'|TilemapView|"tilemap"|is tilemap/g, '');
-        assert.doesNotMatch(text, words, file);
+        // "Tileset", "tilemap" and "bitmap" are the words of the editor for kinds of files, as in the first Gaia Mapper
+        assert.doesNotMatch(read(file), words, file);
     }
 });
 
-test('the styles use the colors of the theme only', () => {
+// The editor keeps the look of the first Gaia Mapper, whose colors are its own: src/editor.css, all within #editor
+test('the styles of the start screen use the colors of the theme only, and those of the editor stay in the editor', () => {
     const css = read('src/style.css').replaceAll(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(|[:\s](white|black|red|blue|green|gray|grey)[;}\s]/);
+    assert.doesNotMatch(css, /#editor|--bg-|--accent/);
+    // Every rule of the editor's sheet that sets a variable or styles a bare tag is inside #editor
+    const editor = read('src/editor.css').replaceAll(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selector] of editor.matchAll(/(?:^|})\s*([^{}@]+)\{/g)) for (const one of selector.replaceAll(/\([^()]*\)/g, '').split(',')) assert.doesNotMatch(one.trim(), /^(\*|:root|html|body|select|button|input|canvas|::-webkit)/, one.trim());
 });
 
 test('every canvas has a name or a text, and every control a label', () => {

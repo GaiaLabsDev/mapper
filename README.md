@@ -1,8 +1,8 @@
-# GaiaLabs map viewer and editor
+# Gaia Mapper
 
-A page that shows the scenes of your own SNES ROM: the map with both layers mixed as the game does it, the metatiles, the tiles, the colors, and what a cell of the map holds. The ROM stays on the device; the page only fetches the public map of the game from [gaia-games](https://github.com/GaiaLabsDev/gaia-games).
+A page that edits the scenes of your own SNES ROM: the map with both layers mixed as the game does it, its metatiles, the tiles in video memory and the colors. The ROM stays on the device; the page only fetches the public map of the game from [gaia-games](https://github.com/GaiaLabsDev/gaia-games).
 
-This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.2.0 it also changes maps: see "Editing" below. It is not published as a page yet.
+This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.3.0 the editor is laid out and behaves as gaia-mapper did: its code was the specification, and "The editor" below is its reference. What gaia-mapper did not have is listed under "What is added".
 
 ## Which games
 
@@ -27,37 +27,74 @@ To build with maps that are not on `main` yet, name a folder: `GAIA_GAMES=../gai
 
 Work on the branch `dev`. The workflow in `.github/workflows/site.yml` builds `main` and publishes it at https://gaialabsdev.github.io/mapper/; only User merges into `main`.
 
-## Editing
+## The editor
 
-Choose the tool **Edit** above the map. Every action is also a named control in the panel "Edit", and every step is said as text under the map.
+A start screen opens a ROM; then the editor fills the window. A toolbar is on top, the metatiles of the edited layer on the left, the map in the middle, and on the right the tiles in video memory, the palette and the properties of the selected part of a metatile. A status bar below says where the pointer is and what happened.
 
-| Action | Pointer and keys | Control |
+### Toolbar
+
+| Control | Does |
+|---|---|
+| Scene list | Loads a scene. Nothing is shown before one is chosen. A new scene starts with layer 1, both layers shown and an empty history |
+| **Layer N** | Opens the list of the scene's files: Tilemaps, Tilesets, Bitmaps, Palettes, and Sprites where a scene has them. Each row has Import and Export. A tilemap also has an eye, which shows or hides its layer (one layer always stays), and a pencil, which makes it the edited layer |
+| **Grid** | Lines every 16 pixels on the map, and between the cells of the side panels |
+| Block view | Marks in red the parts of metatiles that carry the first mark of the game (for the Quintet games: Block), on the map and in the picker |
+| Pattern | Pattern mode: drag over the map to select a region, then stamp it |
+| Resize | Width and height, the place that stays where it is (top right at first) and the count. A map of whole blocks of 16 cells is sized in blocks, any other one in cells |
+| Nudge | Moves the whole map by a number of cells, around the edges while Wrap is checked |
+| Export image | The map as it is shown, as a PNG |
+| ↶ ↷ | Undo and redo, 200 steps |
+| **ROM** | Not in gaia-mapper: the title of the ROM, a copy of it in the browser, and the way back to the start screen |
+| Docs | This page |
+
+### Mouse and keys
+
+| Where | Action | Does |
 |---|---|---|
-| Stamp the selected metatile | Click on the map; a stroke stamps every cell it crosses and is one step | "Stamp on the selected cell" (Enter or Space on the map) |
-| Take the metatile of a cell, and the part under the pointer | Right button, or Ctrl and a click (the pointer shows a copy sign) | "Take from the selected cell" (the key I on the map) |
-| Choose a metatile and one of its four parts | Click on the sheet under "Metatiles" | The fields "Metatile" and "Part" |
-| Change the selected part | | Tile, palette row, flipped across, flipped down, priority, and the marks that the game gives its metatiles |
-| Give the part another tile | Click on a tile under "Tiles" | The field "Tile" |
-| Resize the map | | "Size of the map": width, height and which of nine places stays where it is |
-| Undo, redo (200 steps) | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | "Undo", "Redo" |
-| Move the map, zoom | Middle button, or Shift and a stroke; the wheel | The arrow keys move the selected cell; plus and minus zoom |
-| Grid | | The checkbox "Grid" |
+| Map | Wheel | Zooms at the pointer, from 0.25x to 32x. A scene starts fitted to the window, and is fitted again when the window changes |
+| Map | Middle button, or Shift and the left one | Moves the map |
+| Map | Left button, dragged | Fills the rectangle with the selected metatile when the button is let go; a preview shows it before. One step |
+| Map | Right button, or Ctrl and a click (the pointer shows a copy sign) | Picks the metatile there, and its part under the pointer |
+| Map | Right button, dragged | Selects a region as a pattern. It follows the pointer; a left drag tiles it over a region |
+| Picker | Left button | Selects a metatile (cyan box) and one of its four parts (orange box) |
+| Picker | Right button, dragged | Selects a block of metatiles as a pattern |
+| VRAM Tiles | Click | Gives the selected part that tile, and the selected palette row |
+| Palette | Click | Selects a row, and gives it to the selected part |
+| Properties | Checkboxes; Alt+H, Alt+V, Alt+P, Alt+B | Flips, priority and the marks of the game for the selected part |
+| Anywhere | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| Anywhere | Escape | Closes the open list |
+
+With the keyboard alone: on the map the arrow keys move the cell marker, Enter stamps there, I picks, plus and minus zoom; on the picker the arrow keys move the selection and the keys 1 to 4 choose the part. The side panels have their words as text for those who do not see the canvases, and two hidden fields set the tile number and the palette row.
+
+### What is added
+
+- **Opening a ROM**, the list of ROMs that the GaiaLabs tools share, and "Forget": on the start screen, which has the look of the GaiaLabs sites.
+- **Any game whose map describes its scenes**, not one game: the marks under Properties are those the game gives its metatiles, the picker has as many rows as the layer has metatiles, and the list of files follows what the scene loads.
+- **A file that cannot be written back** as it was read is greyed in the list, with the reason under it.
+- **Changed files** carry a dot in the list and a Discard button. Those of other scenes are listed at its end, with Export and Discard.
+- **A step that the format of its file cannot hold** is taken back, and the status bar says why. This replaces the limit of 32 blocks in Resize: the codec of the game knows what a map may be.
 
 A change belongs to a file, not to a scene: to the map of the layer, or to the sheet that put the metatile there (when two sheets fill the same place, the later one). Scenes that load the same file show the same change. Only a file that can be exported can be changed. After every step the worker writes the file with its codec; a step that the format cannot hold, such as a size that is not made of whole pages, is taken back with the reason.
 
-Changed files are kept in this browser for the ROM they belong to (its SHA-1), in a store of the page's own, and are back when the ROM is opened again. "Your changes" lists them, with Export and Discard. "Forget" in the list of ROMs removes the ROM from the shared library and, after a warning, its changes.
+Changed files are kept in this browser for the ROM they belong to (its SHA-1), in a store of the page's own, and are back when the ROM is opened again; the status bar says so. Forgetting a ROM deletes them, after a warning.
 
-**Import** under "Files" reads a file in its extracted form with the codec of the file it replaces, and refuses one that does not decode or would not be written back as it is. It is one step that Undo takes back.
+**Import** reads a file in its extracted form with the codec of the file it replaces, and refuses one that does not decode or would not be written back as it is. It is one step that Undo takes back. **Export** asks where to save in browsers that can (Chrome, Edge); elsewhere the file goes to the downloads, and the status bar says why.
 
 Asset deltas are not offered: the delta functions of `@gaialabs/core` read and write folders with Node, so they do not run in a page.
+
+### Two looks
+
+The editor keeps the colors, fonts and sizes of gaia-mapper (`src/editor.css`, taken from its `styles.css` and kept within `#editor`). The start screen uses the shared theme of the GaiaLabs sites (`theme/`, `src/style.css`). `test/page.test.ts` keeps the two apart.
 
 ## Folders
 
 | Folder | Holds |
 |---|---|
-| `src/main.ts`, `index.html`, `style.css` | The page: opening a ROM, the list of scenes, the details |
-| `src/stage.ts` | The map on a canvas: move, zoom, one selected cell, the grid, strokes of the tool Edit |
-| `src/edit.ts` | The steps of the editor and their history: a stroke as one step, undo, redo, 200 steps |
+| `src/main.ts`, `index.html` | The page: opening a ROM, and the editor |
+| `src/style.css`, `src/editor.css` | The look of the start screen, from the theme; the look of the editor, from gaia-mapper |
+| `src/stage.ts` | The map on a canvas: fit, zoom at the pointer, moving, clicks and drags of both buttons |
+| `src/save.ts` | Saving a file through the browser's save dialog, or as a download |
+| `src/edit.ts` | The steps of the editor and their history: cells as one step, undo, redo, 200 steps; nudging a map |
 | `src/work.ts` | The store of changed files in the browser |
 | `src/worker.ts`, `src/scene-files.ts` | The game worker of `@gaialabs/library`, with the scan for scenes, the job that decodes the files of one, the job that writes a file back from its view, and the job that reads a file the visitor brings |
 | `src/link.ts` | Links: `#game/region/scene` |
@@ -72,13 +109,14 @@ Asset deltas are not offered: the delta functions of `@gaialabs/core` read and w
 - **Tests use made-up bytes** and made-up games. A look at real scenes is done locally with your own ROM, and nothing of it is kept.
 - **The page names no game**, no scene command and no table of one: `test/page.test.ts` checks it. What a game needs goes into its code in gaia-games.
 - **A tool does not read a scene table itself.** Everything goes through `readScenes` of `@gaialabs/core`, and every picture through `@gaialabs/view`. Code that another tool could use belongs in gaia-kit, not here.
-- **Everything a canvas shows is also there as text:** the sizes and the blend under the map, the selected cell as a table, the colors as a list, the map as numbers.
+- **The layout of the editor is that of gaia-mapper.** What is added goes into its toolbar, its lists and its status bar, not into new panels.
+- **A canvas has its words:** the cell under the pointer and the blend in the status bar, the selected tile and palette row as hidden text of their panels.
 - **A file is written only by its codec, and only when that is safe.** The worker writes each untouched view back (`saveOf`): a file whose codec has no `encode`, or gives other bytes than were read, can be neither exported nor changed, and the page says why.
 - **A change goes through the history** (`src/edit.ts`) and belongs to a file. Nothing changes a view beside it, so that Undo, the kept work and the export always agree.
-- **Real controls with names:** buttons, selects and checkboxes with labels; the map takes the focus and the arrow keys. Work in progress is marked with `aria-busy`.
+- **Real controls with names:** buttons, selects and checkboxes with labels or `aria-label`; the map and the picker take the focus and the arrow keys. Work in progress is marked with `aria-busy`.
 - **All addresses are relative**, so that the page works at any path. Links are `#game/region/scene`, where the scene is the place of its script in the ROM in hex; a script that gives several scenes numbers the later ones (`0C8000.2`).
 - **The stores are shared.** The library of ROMs and the scans belong to all GaiaLabs tools on one address (`@gaialabs/library`); never change their names here.
-- Colors and fonts come from `theme/`. `style.css` holds the layout only.
+- Colors and fonts of the start screen come from `theme/`; `style.css` holds its layout only. Those of the editor are in `editor.css`.
 - Keep the versions in `devDependencies` exact.
 - In documents, write "User", never a person's name.
 
@@ -86,7 +124,8 @@ Asset deltas are not offered: the delta functions of `@gaialabs/core` read and w
 
 - Changing tiles (their pixels), colors and sprites; sprites on the map, and the third background layer.
 - Putting changed files back into a ROM or a patch: export them and build with the tools of gaia-kit.
-- The fixed color and color windows of the display, which code sets while a game runs: the page says so under the map where a scene uses them. `compose` can draw both once a scene gives their values.
+- The fixed color and color windows of the display, which code sets while a game runs: the status bar says so where a scene uses them. `compose` can draw both once a scene gives their values.
+- Groups in the scene list: the scenes of a map carry no group yet.
 - Soul Blazer and Robotrek tell the page only where layer 2 has its tiles, so their layers are drawn one over the other.
 
 ## License

@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { TilemapView, View } from '@gaialabs/core';
-import { apply, between, History, Stroke, tileFor, type Change } from '../src/edit.ts';
+import { apply, between, History, nudged, Stroke, tileFor, type Change } from '../src/edit.ts';
+import { fileName } from '../src/save.ts';
 import { memoryWork } from '../src/work.ts';
 
 const map = (tiles: number[]): TilemapView => ({ format: 'tilemap', width: 2, height: tiles.length / 2, cell: { width: 16, height: 16 }, count: tiles.length, tiles: Uint16Array.from(tiles) });
@@ -93,4 +94,25 @@ test('kept work is one entry for each changed file of a ROM, and forgetting a RO
     assert.deepEqual([(await work.list('aa')).length, (await work.list('bb')).length], [0, 1]);
     await work.clear();
     assert.equal((await work.list()).length, 0);
+});
+
+test('nudging moves every cell of a map, around the edges or off them', () => {
+    const view: TilemapView = { format: 'tilemap', width: 3, height: 2, cell: { width: 16, height: 16 }, count: 6, tiles: Uint16Array.from([1, 2, 3, 4, 5, 6]), palettes: Uint8Array.from([0, 1, 2, 3, 4, 5]) };
+    const right = nudged(view, 1, 0, true);
+    assert.deepEqual([...right.tiles], [3, 1, 2, 6, 4, 5]);
+    assert.deepEqual([...right.palettes!], [2, 0, 1, 5, 3, 4]);
+    assert.deepEqual([...nudged(view, 0, -1, true).tiles], [4, 5, 6, 1, 2, 3]);
+    assert.deepEqual([...nudged(view, -4, 3, true).tiles], [...nudged(view, -1, 1, true).tiles]);
+    // Without wrapping, what leaves is lost and what becomes free is empty
+    assert.deepEqual([...nudged(view, 1, 0, false).tiles], [0, 1, 2, 0, 4, 5]);
+    assert.deepEqual([...nudged(view, 0, 1, false, 9).tiles], [9, 9, 9, 1, 2, 3]);
+    // The map that was given stays as it was, and there and back is the same map
+    assert.deepEqual([...view.tiles], [1, 2, 3, 4, 5, 6]);
+    assert.deepEqual([...nudged(right, -1, 0, true).tiles], [...view.tiles]);
+    assert.equal(right.width, 3);
+});
+
+test('a name for a file drops what a file system refuses', () => {
+    assert.equal(fileName('Edward\'s  Castle: "Dungeon" <1/2>'), "Edward's Castle Dungeon 12");
+    assert.equal(fileName(' ?* '), 'map');
 });
