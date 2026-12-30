@@ -1,7 +1,7 @@
 // What the worker does for scenes, apart from the worker itself, so that tests can call it.
-import { readScenes, SCENES_FORMAT, type Scene } from '@gaialabs/core';
+import { encodeView, readScenes, SCENES_FORMAT, viewOf, type Scene, type View, type ViewCodec, type ViewSpec } from '@gaialabs/core';
 import type { Desk, Found, Game } from '@gaialabs/library/worker';
-import type { Scan, SceneFiles } from './types.ts';
+import type { Extracted, Scan, SceneFiles } from './types.ts';
 
 /** The view format that a load needs: `LOAD_FORMATS` of @gaialabs/view, which a worker does not load for five words */
 const FORMATS = { tiles: 'indexed-image', palette: 'palette', blocks: 'tilemap', map: 'tilemap', sprites: 'sprites' } as const;
@@ -17,6 +17,26 @@ export function scanOf(found: Found): Scan {
     return { format: scenes.format, reads: SCENES_FORMAT, scenes: readScenes(found.chunks, scenes, nameOf(found.game), found.rom), metatile: scenes.metatile };
 }
 
+/**
+ * Whether a view can be saved: its codec writes, and what it writes of the untouched view is what was read.
+ * A codec that reads a file in a way that loses something must not write it back. @returns true, or the reason
+ */
+export function saveOf(view: View, spec: ViewSpec, bytes: Uint8Array, codecs?: Record<string, ViewCodec>): true | string {
+    let back: Uint8Array;
+    try { back = encodeView(view, spec, codecs); } catch (e) { const why = String((e as Error).message ?? e); return /only reads/.test(why) ? `Its format (${spec.codec}) can only be read` : `It cannot be written back: ${why}`; }
+    if (back.length !== bytes.length) return `Written back unchanged it has ${back.length} bytes, not the ${bytes.length} of the ROM`;
+    const at = back.findIndex((b, i) => b !== bytes[i]);
+    return at < 0 ? true : `Written back unchanged it differs from the ROM, first at byte ${at}`;
+}
+
+/** The bytes of a file from its view, in the extracted form, named as the tools of the map name it */
+export async function encodeFile({ file: name, view }: { file: string; view: View }, desk: Desk): Promise<Extracted> {
+    const game = await desk.game, file = game?.files.get(name), type = file && game!.root.fileTypes[file.type], spec = file && type && viewOf(file, type);
+    if (!file || !type) throw new Error(`The map has no file called ${name}`);
+    if (!spec) throw new Error('The map names no view for it');
+    return { name: `${name}.${type.extension}`, bytes: encodeView(view, spec, game!.codecs).slice() };
+}
+
 /** Decodes every file that a scene loads. A load that cannot be shown is reported with the reason, and the rest goes on */
 export async function filesOf(scene: Scene, desk: Desk): Promise<SceneFiles> {
     const game = await desk.game, out: SceneFiles = { files: [], skipped: [] }, done = new Set<number>();
@@ -28,9 +48,9 @@ export async function filesOf(scene: Scene, desk: Desk): Promise<SceneFiles> {
         const named = byStart.get(load.file);
         if (!named) { out.skipped.push({ load, why: 'The map has no file at this place' }); continue; }
         try {
-            const { view } = await desk.decode({ file: named.name });
+            const { view, spec, bytes } = await desk.decode({ file: named.name });
             if (view.format !== FORMATS[load.kind]) out.skipped.push({ load, name: named.name, why: `Its view is ${view.format}; ${load.kind} need ${FORMATS[load.kind]}` });
-            else out.files.push([load.file, { name: named.name, type: named.type, view }]);
+            else out.files.push([load.file, { name: named.name, type: named.type, view, extension: game.root.fileTypes[named.type]?.extension ?? 'bin', save: saveOf(view, spec, bytes, game.codecs) }]);
         } catch (e) { const why = String((e as Error).message ?? e); out.skipped.push({ load, name: named.name, why: why === 'This region has no view' ? 'The map names no view for it' : why }); }
     }
     return out;

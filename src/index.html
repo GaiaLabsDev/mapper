@@ -51,9 +51,11 @@
           <label><input type="checkbox" id="layer2" checked> Layer 2</label>
         </fieldset>
         <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="fit">Whole map</button><span id="zoom" aria-hidden="true"></span></div>
+        <button type="button" class="gl-button quiet small" id="png">Save as a picture</button>
       </div>
       <canvas id="stage" tabindex="0" role="application" aria-label="Map of the scene. Arrow keys move the selected cell; plus and minus zoom. The same is under Details as text." aria-describedby="about cell-text"></canvas>
       <p id="about" role="status"></p>
+      <p id="note" class="fine" role="status"></p>
     </section>
     <aside id="panel" aria-label="Details">
       <details open id="d-cell"><summary>Selected cell</summary><p id="cell-text" class="fine">Click a cell of the map, or move with the arrow keys while the map has the focus.</p><div class="scroll"><table id="cell"></table></div></details>
@@ -66,7 +68,8 @@
       <details id="d-colors"><summary>Colors</summary>
         <p id="colors-text" class="fine"></p><canvas id="colors" class="sheet" role="img" aria-labelledby="colors-text"></canvas>
         <details id="d-colors-list"><summary>The colors as text</summary><ol id="colors-list" start="0"></ol></details></details>
-      <details id="d-files"><summary>Files of this scene</summary><div class="scroll"><table id="files"></table></div><ul id="skipped"></ul></details>
+      <details id="d-files"><summary>Files of this scene</summary><div class="scroll"><table id="files"></table></div><ul id="skipped"></ul>
+        <h3>Export</h3><p class="fine">A file as the tools of the map extract it from the ROM: unpacked, ready for a patch.</p><ul id="exports"></ul></details>
       <details id="d-text"><summary>The map as text</summary><p class="fine">The metatile number of each cell, in hex, row by row.</p><div id="map-text"></div></details>
     </aside>
   </div>

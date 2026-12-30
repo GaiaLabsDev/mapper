@@ -12,6 +12,14 @@ export interface Scan {
     metatile?: Metatile;
 }
 /** A decoded file of a scene */
-export interface SceneFile { name: string; type: string; view: View }
+export interface SceneFile {
+    name: string; type: string; view: View;
+    /** The extension that the map gives an extracted file of this type */
+    extension: string;
+    /** Whether the view can be written back to the bytes it was read from: true, or the reason why not. Only then a change can be saved */
+    save: true | string;
+}
+/** A file in its extracted form: unpacked, as the tools of the map write it */
+export interface Extracted { name: string; bytes: Uint8Array<ArrayBuffer> }
 /** The files of a scene, by their start in the ROM, and the loads that could not be shown, each with the reason */
 export interface SceneFiles { files: [number, SceneFile][]; skipped: { load: Load; name?: string; why: string }[] }

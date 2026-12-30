@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.1 (2026-12-30)
+
+- Export: each file of a scene as the tools of the map extract it, and the map as a PNG picture.
+- The page checks each file: only one whose format writes back exactly the bytes that were read can be exported. For the others it says why not.
+
 ## 0.1.0 (2026-12-29)
 
 - The first version, a viewer: open a ROM or take one from the library that the GaiaLabs tools share, choose a scene, and see its map with both layers mixed as the game does it, its metatiles, tiles and colors, and what a cell of the map holds.
