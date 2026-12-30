@@ -1,6 +1,6 @@
 # Changes
 
-## 0.2.0 (not released: it needs `@gaialabs/view` 0.5.0)
+## 0.2.0 (2026-12-30)
 
 - Editing, with the tool Edit: stamp metatiles on the map (a stroke is one step), take the metatile of a cell, change a part of a metatile (tile, palette row, flips, priority, the marks of the game), give it a tile by a click on the tiles, and resize the map from one of nine places. Undo and redo, 200 steps. A grid.
 - Every action is also a named control, and every step is said as text.
