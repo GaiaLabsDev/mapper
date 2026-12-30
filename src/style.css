@@ -33,6 +33,15 @@ button:not(.gl-button){font:inherit;color:inherit;cursor:pointer}
 #view{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
 #bar{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;align-items:center;padding:.4rem .8rem}
 #bar h2{margin:0 auto 0 0;font-size:1.1rem}
+.row{display:flex;gap:1rem;align-items:center;margin:0;padding:0;border:0}.row legend{float:left;padding:0 .8rem 0 0;font-weight:700}.row label{display:flex;gap:.4rem;align-items:center;min-height:44px}
+#stage[data-tool=edit]{cursor:cell}#stage.take{cursor:copy}
+.fields{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:center;margin:.3rem 0}.fields label{display:flex;gap:.4rem;align-items:center;min-height:44px}.fields input[type=number]{width:5.5rem}
+#part,#anchor{margin:.4rem 0;padding:.2rem .6rem .4rem;border:2px solid var(--gl-line)}#part:disabled{opacity:.6}
+#anchor{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:0 1rem}#anchor legend{font-weight:700}#anchor label{display:flex;gap:.4rem;align-items:center;min-height:44px}
+#work-list{list-style:none;margin:0;padding:0;font-size:.94rem}#work-list li{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;min-height:44px}
+#blocks,#tiles{cursor:pointer}
+dialog{max-width:min(32rem,90vw);padding:1rem 1.2rem;border:2px solid var(--gl-line);background:var(--gl-raised);color:var(--gl-ink)}dialog::backdrop{background:var(--gl-navy);opacity:.6}dialog h2{margin:0 0 .5rem;font-size:1.1rem}
+#shelf li{display:flex;gap:.3rem}
 #layers{display:flex;gap:1rem;align-items:center;margin:0;padding:0;border:0}#layers legend{float:left;padding:0 .8rem 0 0;font-weight:700}
 #layers label{display:flex;gap:.4rem;align-items:center;min-height:44px}
 .zoom{display:flex;align-items:center;gap:2px}
