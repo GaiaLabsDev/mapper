@@ -69,6 +69,15 @@ let shown: Shown | undefined, turn = 0;
 /** What the editor has selected. The layer that is edited is always one that is shown */
 const state = { layer: 1 as Layer, visible: [true, true] as [boolean, boolean], grid: false, blockView: false, block: 0, part: 0, row: 0, tile: 0, picked: false };
 
+// What is drawn over the map and the canvases beside it takes its colors from the theme. Those canvases are navy in every
+// theme (class gl-deep on the map's panel), so a color is read there once and is right for all themes.
+const tones = new Map<string, string>();
+/** A color of the theme as it is on navy, with an opacity from 0 to 1. @param name of the token without `--gl-` */
+function tone(name: string, alpha = 1): string {
+    let hex = tones.get(name);
+    if (!hex) { hex = getComputedStyle($('panel-main')).getPropertyValue(`--gl-${name}`).trim(); tones.set(name, hex); }
+    return alpha >= 1 ? hex : `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`;
+}
 const planeOf = (board: Board, map: TilemapView | undefined, layer: number, forced?: boolean): Painted | undefined => map && { ...board.plane(map, layer, forced), missing: [...board.missing] };
 const canvasOf = (picture: Picture) => { const canvas = el('canvas', '', { width: picture.width, height: picture.height }); canvas.getContext('2d')!.putImageData(new ImageData(picture.data, picture.width, picture.height), 0, 0); return canvas; };
 
@@ -412,7 +421,7 @@ function drawOverlay(ink: CanvasRenderingContext2D, zoom: number) {
     const width = a.w * CELL, height = a.h * CELL, box = (x1: number, y1: number, x2: number, y2: number): [number, number, number, number] => [x1 * CELL, y1 * CELL, (x2 - x1 + 1) * CELL, (y2 - y1 + 1) * CELL];
     if (state.blockView) {
         const flags = blockFlags();
-        ink.fillStyle = 'rgba(255, 40, 40, 0.25)';
+        ink.fillStyle = tone('ember', 0.35);
         for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) {
             const mask = flags[map.view.tiles[y % map.view.height * map.view.width + x % map.view.width]];
             if (!mask) continue;
@@ -424,27 +433,27 @@ function drawOverlay(ink: CanvasRenderingContext2D, zoom: number) {
         }
     }
     if (state.grid) {
-        ink.strokeStyle = 'rgba(255,255,255,0.3)'; ink.lineWidth = 1 / zoom;
+        ink.strokeStyle = tone('on-dark', 0.3); ink.lineWidth = 1 / zoom;
         for (let x = CELL; x < width; x += CELL) { ink.beginPath(); ink.moveTo(x, 0); ink.lineTo(x, height); ink.stroke(); }
         for (let y = CELL; y < height; y += CELL) { ink.beginPath(); ink.moveTo(0, y); ink.lineTo(width, y); ink.stroke(); }
     }
     // Where a pattern was taken from the map
     if (pat.mode && pat.data && !pat.selecting && pat.data.sourceX >= 0 && pat.data.sourceX < a.w && pat.data.sourceY < a.h) {
         const { sourceX, sourceY, width: w, height: h } = pat.data, at = box(sourceX, sourceY, sourceX + w - 1, sourceY + h - 1);
-        ink.fillStyle = 'rgba(0, 212, 255, 0.1)'; ink.fillRect(...at);
-        ink.strokeStyle = 'rgba(0, 212, 255, 0.8)'; ink.lineWidth = 2 / zoom; ink.setLineDash([4 / zoom, 4 / zoom]); ink.strokeRect(...at); ink.setLineDash([]);
+        ink.fillStyle = tone('link', 0.1); ink.fillRect(...at);
+        ink.strokeStyle = tone('link', 0.8); ink.lineWidth = 2 / zoom; ink.setLineDash([4 / zoom, 4 / zoom]); ink.strokeRect(...at); ink.setLineDash([]);
     }
     if (pat.selecting && pat.sx >= 0) {
         const at = box(Math.min(pat.sx, pat.ex), Math.min(pat.sy, pat.ey), Math.max(pat.sx, pat.ex), Math.max(pat.sy, pat.ey));
-        ink.fillStyle = 'rgba(255, 255, 255, 0.06)'; ink.fillRect(...at);
-        ink.strokeStyle = 'rgba(255, 255, 255, 0.9)'; ink.lineWidth = 2 / zoom; ink.setLineDash([6 / zoom, 3 / zoom]); ink.strokeRect(...at); ink.setLineDash([]);
+        ink.fillStyle = tone('on-dark', 0.06); ink.fillRect(...at);
+        ink.strokeStyle = tone('on-dark', 0.9); ink.lineWidth = 2 / zoom; ink.setLineDash([6 / zoom, 3 / zoom]); ink.strokeRect(...at); ink.setLineDash([]);
     }
     const stamp = stampRegion();
     if (stamp && pat.data) {
         ink.globalAlpha = 0.75;
         for (let y = stamp.y1; y <= stamp.y2; y++) for (let x = stamp.x1; x <= stamp.x2; x++) drawPreview(ink, patternAt(pat.data, pat.ax, pat.ay, x, y), x, y);
         ink.globalAlpha = 1;
-        ink.strokeStyle = 'rgba(255, 165, 0, 0.9)'; ink.lineWidth = 2 / zoom; ink.setLineDash([4 / zoom, 2 / zoom]); ink.strokeRect(...box(stamp.x1, stamp.y1, stamp.x2, stamp.y2)); ink.setLineDash([]);
+        ink.strokeStyle = tone('gold', 0.9); ink.lineWidth = 2 / zoom; ink.setLineDash([4 / zoom, 2 / zoom]); ink.strokeRect(...box(stamp.x1, stamp.y1, stamp.x2, stamp.y2)); ink.setLineDash([]);
     }
     // A pattern that is not dragged follows the pointer
     if (pat.mode && pat.data && !pat.selecting && !pat.stamping && hover.x >= 0) {
@@ -452,20 +461,20 @@ function drawOverlay(ink: CanvasRenderingContext2D, zoom: number) {
         ink.globalAlpha = 0.55;
         for (let y = hover.y; y < hover.y + h; y++) for (let x = hover.x; x < hover.x + w; x++) drawPreview(ink, patternAt(pat.data, hover.x, hover.y, x, y), x, y);
         ink.globalAlpha = 1;
-        ink.strokeStyle = 'rgba(255, 165, 0, 0.8)'; ink.lineWidth = 2 / zoom; ink.strokeRect(hover.x * CELL, hover.y * CELL, w * CELL, h * CELL);
+        ink.strokeStyle = tone('gold', 0.8); ink.lineWidth = 2 / zoom; ink.strokeRect(hover.x * CELL, hover.y * CELL, w * CELL, h * CELL);
     }
     const region = paint.dragged ? paintRegion() : undefined;
     if (region) {
         ink.globalAlpha = 0.75;
         for (let y = region.y1; y <= region.y2; y++) for (let x = region.x1; x <= region.x2; x++) drawPreview(ink, state.block, x, y);
         ink.globalAlpha = 1;
-        ink.strokeStyle = 'rgba(0, 212, 255, 0.9)'; ink.lineWidth = 2 / zoom; ink.strokeRect(...box(region.x1, region.y1, region.x2, region.y2));
+        ink.strokeStyle = tone('link', 0.9); ink.lineWidth = 2 / zoom; ink.strokeRect(...box(region.x1, region.y1, region.x2, region.y2));
     }
     if (hover.x >= 0 && !pat.stamping && !paint.dragged && !(pat.mode && pat.data)) {
         ink.lineWidth = 1.5 / zoom;
         const cell = toLayerCell(hover.x, hover.y);
-        if (cell) { ink.strokeStyle = 'rgba(255, 255, 0, 0.3)'; eachCanvasCell(state.layer, cell.x, cell.y, (x, y) => { if (x !== hover.x || y !== hover.y) ink.strokeRect(x * CELL, y * CELL, CELL, CELL); }); }
-        ink.strokeStyle = 'rgba(255, 255, 0, 0.7)'; ink.strokeRect(hover.x * CELL, hover.y * CELL, CELL, CELL);
+        if (cell) { ink.strokeStyle = tone('gold-lit', 0.3); eachCanvasCell(state.layer, cell.x, cell.y, (x, y) => { if (x !== hover.x || y !== hover.y) ink.strokeRect(x * CELL, y * CELL, CELL, CELL); }); }
+        ink.strokeStyle = tone('gold-lit', 0.7); ink.strokeRect(hover.x * CELL, hover.y * CELL, CELL, CELL);
     }
 }
 
@@ -512,7 +521,7 @@ function fitPanel(canvas: HTMLCanvasElement, width: number, height: number, scal
     return { ink, w, h };
 }
 function gridLines(ink: CanvasRenderingContext2D, w: number, h: number, size: number, cols: number, rows: number) {
-    ink.strokeStyle = 'rgba(255,255,255,0.35)'; ink.lineWidth = 1;
+    ink.strokeStyle = tone('on-dark', 0.35); ink.lineWidth = 1;
     for (let c = 1; c < cols; c++) { ink.beginPath(); ink.moveTo(c * size, 0); ink.lineTo(c * size, h); ink.stroke(); }
     for (let r = 1; r < rows; r++) { ink.beginPath(); ink.moveTo(0, r * size); ink.lineTo(w, r * size); ink.stroke(); }
 }
@@ -522,7 +531,7 @@ function refreshPicker() {
     const rows = sheet.height / CELL, { ink, w, h } = fitPanel(canvas, sheet.width, sheet.height), size = w / PICKER_COLS, half = size / 2;
     ink.drawImage(sheet, 0, 0, w, h);
     if (state.blockView) {
-        ink.fillStyle = 'rgba(255, 40, 40, 0.25)';
+        ink.fillStyle = tone('ember', 0.35);
         blockFlags().forEach((mask, m) => {
             if (!mask) return;
             const x = m % PICKER_COLS * size, y = Math.floor(m / PICKER_COLS) * size;
@@ -536,15 +545,15 @@ function refreshPicker() {
     // The selected metatile and its part; not while a pattern is stamped
     if (!patternSource) {
         const x = state.block % PICKER_COLS * size, y = Math.floor(state.block / PICKER_COLS) * size;
-        ink.strokeStyle = '#00d4ff'; ink.lineWidth = 2; ink.strokeRect(x + 1, y + 1, size - 2, size - 2);
-        ink.strokeStyle = '#ffaa00'; ink.lineWidth = 1.5; ink.strokeRect(x + (state.part & 1) * half + 1, y + (state.part >> 1 & 1) * half + 1, half - 2, half - 2);
+        ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(x + 1, y + 1, size - 2, size - 2);
+        ink.strokeStyle = tone('gold'); ink.lineWidth = 1.5; ink.strokeRect(x + (state.part & 1) * half + 1, y + (state.part >> 1 & 1) * half + 1, half - 2, half - 2);
     }
     const region = (r: { c1: number; r1: number; c2: number; r2: number }, fill: string, line: string) => {
         ink.fillStyle = fill; ink.fillRect(r.c1 * size, r.r1 * size, (r.c2 - r.c1 + 1) * size, (r.r2 - r.r1 + 1) * size);
         ink.strokeStyle = line; ink.lineWidth = 2; ink.setLineDash([4, 3]); ink.strokeRect(r.c1 * size + 1, r.r1 * size + 1, (r.c2 - r.c1 + 1) * size - 2, (r.r2 - r.r1 + 1) * size - 2); ink.setLineDash([]);
     };
-    if (patternSource && typeof patternSource === 'object') region(patternSource, 'rgba(0, 212, 255, 0.1)', 'rgba(0, 212, 255, 0.8)');
-    if (pick.dragging && pick.c1 >= 0) region({ c1: Math.min(pick.c1, pick.c2), r1: Math.min(pick.r1, pick.r2), c2: Math.max(pick.c1, pick.c2), r2: Math.max(pick.r1, pick.r2) }, 'rgba(255, 165, 0, 0.15)', 'rgba(255, 165, 0, 0.9)');
+    if (patternSource && typeof patternSource === 'object') region(patternSource, tone('link', 0.1), tone('link', 0.8));
+    if (pick.dragging && pick.c1 >= 0) region({ c1: Math.min(pick.c1, pick.c2), r1: Math.min(pick.r1, pick.r2), c2: Math.max(pick.c1, pick.c2), r2: Math.max(pick.r1, pick.r2) }, tone('gold', 0.15), tone('gold', 0.9));
 }
 {
     const canvas = $<HTMLCanvasElement>('tileset-picker-canvas');
@@ -703,8 +712,8 @@ function refreshGfx() {
     gfxSize = size;
     ink.drawImage(tiles, 0, 0, w, h);
     if (state.grid) gridLines(ink, w, h, size, GFX_COLS, GFX_ROWS);
-    if (state.tile >= 0 && state.tile < GFX_COLS * GFX_ROWS) { ink.strokeStyle = '#00d4ff'; ink.lineWidth = 2; ink.strokeRect(state.tile % GFX_COLS * size + 1, Math.floor(state.tile / GFX_COLS) * size + 1, size - 2, size - 2); }
-    if (gfxHover >= 0 && gfxHover !== state.tile) { ink.strokeStyle = 'rgba(255, 255, 0, 0.6)'; ink.lineWidth = 1; ink.strokeRect(gfxHover % GFX_COLS * size + 1, Math.floor(gfxHover / GFX_COLS) * size + 1, size - 2, size - 2); }
+    if (state.tile >= 0 && state.tile < GFX_COLS * GFX_ROWS) { ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(state.tile % GFX_COLS * size + 1, Math.floor(state.tile / GFX_COLS) * size + 1, size - 2, size - 2); }
+    if (gfxHover >= 0 && gfxHover !== state.tile) { ink.strokeStyle = tone('gold-lit', 0.6); ink.lineWidth = 1; ink.strokeRect(gfxHover % GFX_COLS * size + 1, Math.floor(gfxHover / GFX_COLS) * size + 1, size - 2, size - 2); }
     $('gfx-text').textContent = `The tiles in video memory that layer ${state.layer} can show, ${GFX_COLS} in a row, from tile ${hex(page, 3)}, in the colors of palette row ${state.row}. Tile ${hex(state.tile, 3)} is selected. A click gives the selected part of the metatile that tile.`;
 }
 {
@@ -733,12 +742,12 @@ function refreshPalette() {
         const c = row * PAL_COLS + col, x = col * SWATCH, y = row * SWATCH;
         if (col === 0) {
             // The first color of a row is see-through
-            ink.fillStyle = '#222'; ink.fillRect(x, y, SWATCH, SWATCH);
-            ink.strokeStyle = '#555'; ink.lineWidth = 1; ink.beginPath(); ink.moveTo(x, y + SWATCH); ink.lineTo(x + SWATCH, y); ink.stroke();
-        } else { ink.fillStyle = `rgb(${rgb[c * 3]},${rgb[c * 3 + 1]},${rgb[c * 3 + 2]})`; ink.fillRect(x, y, SWATCH, SWATCH); }
+            ink.fillStyle = tone('shell-raw'); ink.fillRect(x, y, SWATCH, SWATCH);
+            ink.strokeStyle = tone('line'); ink.lineWidth = 1; ink.beginPath(); ink.moveTo(x, y + SWATCH); ink.lineTo(x + SWATCH, y); ink.stroke();
+        } else { ink.fillStyle = `#${[0, 1, 2].map(i => rgb[c * 3 + i].toString(16).padStart(2, '0')).join('')}`; ink.fillRect(x, y, SWATCH, SWATCH); }
     }
-    ink.strokeStyle = '#00d4ff'; ink.lineWidth = 2; ink.strokeRect(0, state.row * SWATCH, w, SWATCH);
-    if (paletteHover >= 0 && paletteHover !== state.row) { ink.strokeStyle = 'rgba(255, 255, 0, 0.6)'; ink.lineWidth = 1; ink.strokeRect(0, paletteHover * SWATCH, w, SWATCH); }
+    ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(0, state.row * SWATCH, w, SWATCH);
+    if (paletteHover >= 0 && paletteHover !== state.row) { ink.strokeStyle = tone('gold-lit', 0.6); ink.lineWidth = 1; ink.strokeRect(0, paletteHover * SWATCH, w, SWATCH); }
     const loaded = Array.from({ length: PAL_ROWS }, (_, r) => filled.subarray(r * PAL_COLS, (r + 1) * PAL_COLS).some(Boolean) ? r : -1).filter(r => r >= 0);
     $('palette-text').textContent = `${PAL_ROWS} palette rows of ${PAL_COLS} colors. Row ${state.row} is selected. The scene loads the rows ${loaded.join(', ') || 'none'}. A click on a row gives it to the selected part of the metatile.`;
 }
@@ -881,11 +890,11 @@ const KINDS: Kind[] = ['map', 'blocks', 'tiles', 'palette', 'sprites'];
 const KIND_LABELS: Record<Kind, string> = { map: 'Tilemaps', blocks: 'Tilesets', tiles: 'Bitmaps', palette: 'Palettes', sprites: 'Sprites' };
 const KIND_WORDS: Record<Kind, string> = { map: 'tilemap', blocks: 'tileset', tiles: 'bitmap', palette: 'palette', sprites: 'sprites' };
 const KIND_SVG: Record<Kind, string> = {
-    map: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx=".5" fill="none" stroke="#4fc3f7" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx=".5" fill="none" stroke="#4fc3f7" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx=".5" fill="none" stroke="#4fc3f7" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx=".5" fill="none" stroke="#4fc3f7" stroke-width="1.3"/></svg>',
-    blocks: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="1" fill="none" stroke="#81c784" stroke-width="1.3"/><line x1="1" y1="5" x2="13" y2="5" stroke="#81c784" stroke-width=".8" opacity=".6"/><line x1="1" y1="9" x2="13" y2="9" stroke="#81c784" stroke-width=".8" opacity=".6"/><line x1="5" y1="1" x2="5" y2="13" stroke="#81c784" stroke-width=".8" opacity=".6"/><line x1="9" y1="1" x2="9" y2="13" stroke="#81c784" stroke-width=".8" opacity=".6"/></svg>',
-    tiles: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="2" width="12" height="10" rx="1" fill="none" stroke="#ffb74d" stroke-width="1.3"/><circle cx="4.5" cy="5.5" r="1.5" fill="#ffb74d"/><path d="M1 9.5l3.5-2.5 2 1.5L10 5l3 3.5" stroke="#ffb74d" stroke-width="1" fill="none" stroke-linejoin="round"/></svg>',
-    palette: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="#ce93d8" stroke-width="1.3"/><circle cx="5" cy="5" r="1.3" fill="#ef5350"/><circle cx="9" cy="5" r="1.3" fill="#66bb6a"/><circle cx="7" cy="9.5" r="1.3" fill="#42a5f5"/></svg>',
-    sprites: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="4" r="2.5" fill="none" stroke="#f48fb1" stroke-width="1.3"/><path d="M2.5 13c0-3 2-5 4.5-5s4.5 2 4.5 5" fill="none" stroke="#f48fb1" stroke-width="1.3"/></svg>',
+    map: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
+    blocks: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="5" y1="1" x2="5" y2="13" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="9" y1="1" x2="9" y2="13" stroke="currentColor" stroke-width=".8" opacity=".6"/></svg>',
+    tiles: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="2" width="12" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="4.5" cy="5.5" r="1.5" fill="currentColor"/><path d="M1 9.5l3.5-2.5 2 1.5L10 5l3 3.5" stroke="currentColor" stroke-width="1" fill="none" stroke-linejoin="round"/></svg>',
+    palette: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="5" cy="5" r="1.3" fill="currentColor"/><circle cx="9" cy="5" r="1.3" fill="currentColor"/><circle cx="7" cy="9.5" r="1.3" fill="currentColor"/></svg>',
+    sprites: '<svg width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="4" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.5 13c0-3 2-5 4.5-5s4.5 2 4.5 5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
 };
 const ICON_EDIT = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 10.5l.8-3.2L9 .5l2 2L4.2 9.3z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M7.8 1.8l2.4 2.4" stroke="currentColor" stroke-width="1" fill="none"/></svg>';
 const ICON_EYE = '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M.8 6C2 3.6 3.9 2.4 6 2.4S10 3.6 11.2 6C10 8.4 8.1 9.6 6 9.6S2 8.4.8 6z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="6" cy="6" r="1.6" fill="currentColor"/></svg>';
