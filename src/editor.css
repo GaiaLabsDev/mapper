@@ -1,17 +1,20 @@
-/* The editor: the look of the first Gaia Mapper (its styles.css), kept within #editor. Its colors are its own and not
-   those of the GaiaLabs theme, which the start screen uses (style.css). What this page adds is at the end. */
+/* The editor: the layout and the sizes of the first Gaia Mapper (its styles.css), kept within #editor, in the colors and
+   fonts of the GaiaLabs theme. Its own names for colors stay, and say here which token of the theme each one is.
+   The map and the canvases beside it are navy in every theme. What this page adds is at the end. */
 #editor {
-  --bg-primary: #1a1a2e;
-  --bg-secondary: #16213e;
-  --bg-panel: #1e2a45;
-  --bg-input: #0f1626;
-  --border: #2a3a5c;
-  --text: #e0e0e0;
-  --text-dim: #8899aa;
-  --accent: #00d4ff;
-  --accent-dim: #0088aa;
-  --highlight: rgba(0, 212, 255, 0.15);
-  --danger: #ff4466;
+  --bg-primary: var(--gl-navy);
+  --bg-secondary: var(--gl-bg);
+  --bg-panel: var(--gl-raised);
+  --bg-input: var(--gl-raised);
+  --border: var(--gl-line);
+  --edge: var(--gl-dim);
+  --text: var(--gl-ink);
+  --text-dim: var(--gl-dim);
+  --accent: var(--gl-link);
+  --accent-dim: var(--gl-link);
+  --on-accent: var(--gl-on-link);
+  --highlight: var(--gl-soft);
+  --danger: var(--gl-bad);
   --toolbar-height: 40px;
   --status-height: 24px;
   --panel-width: 200px;
@@ -24,8 +27,7 @@
 }
 
 #editor {
-  color-scheme: normal;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--gl-copy);
   font-size: 13px;
   line-height: normal;
   color: var(--text);
@@ -96,7 +98,7 @@
 #editor select, #editor button {
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 3px;
   padding: 4px 8px;
   font-size: 12px;
@@ -118,13 +120,13 @@
 }
 
 #editor .mode-btn:disabled:hover {
-  border-color: var(--border);
+  border-color: var(--edge);
 }
 
 #editor .mode-btn.active {
   background: var(--accent-dim);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 #scene-selector {
@@ -175,7 +177,7 @@
   image-rendering: -moz-crisp-edges;
   image-rendering: crisp-edges;
   cursor: crosshair;
-  background: var(--bg-input);
+  background: var(--gl-navy);
   border: 1px solid var(--border);
 }
 
@@ -231,7 +233,7 @@
 
 .prop-row span:last-child {
   color: var(--text);
-  font-family: 'Consolas', 'Courier New', monospace;
+  font-family: var(--gl-code);
 }
 
 /* Status bar */
@@ -262,7 +264,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px var(--gl-scrim);
   z-index: 200;
   min-width: 280px;
   max-height: 420px;
@@ -300,7 +302,7 @@
 .asset-name {
   flex: 1;
   font-size: 12px;
-  font-family: 'Consolas', 'Courier New', monospace;
+  font-family: var(--gl-code);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -324,7 +326,7 @@
 
 #editor .asset-btn:hover {
   background: var(--bg-input);
-  border-color: var(--border);
+  border-color: var(--edge);
   color: var(--text);
 }
 
@@ -336,7 +338,7 @@
 #editor .asset-btn.edit-btn.active {
   background: var(--accent-dim);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 #editor .asset-btn.vis-btn:hover {
@@ -360,11 +362,11 @@
 }
 
 #editor .asset-btn.import-btn:hover {
-  color: #81c784;
+  color: var(--accent);
 }
 
 #editor .asset-btn.export-btn:hover {
-  color: #ffb74d;
+  color: var(--accent);
 }
 
 .asset-type-icon {
@@ -399,7 +401,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px var(--gl-scrim);
   z-index: 200;
   padding: 10px;
   min-width: 180px;
@@ -427,10 +429,10 @@
   width: 56px;
   padding: 3px 6px;
   font-size: 12px;
-  font-family: 'Consolas', 'Courier New', monospace;
+  font-family: var(--gl-code);
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 3px;
 }
 
@@ -451,7 +453,7 @@
   height: 18px;
   padding: 0;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 2px;
   cursor: pointer;
 }
@@ -486,7 +488,7 @@
   font-size: 11px;
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 3px;
   cursor: pointer;
 }
@@ -498,11 +500,13 @@
 #editor .resize-btn.primary {
   background: var(--accent-dim);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 #editor .resize-btn.primary:hover {
-  background: var(--accent);
+  background: var(--gl-ink);
+  border-color: var(--gl-ink);
+  color: var(--gl-bg);
 }
 
 #editor .resize-btn:disabled {
@@ -520,7 +524,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px var(--gl-scrim);
   z-index: 200;
   padding: 10px;
 }
@@ -550,7 +554,7 @@
   align-items: center;
   justify-content: center;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 3px;
   color: var(--text);
   cursor: pointer;
@@ -563,7 +567,7 @@
 
 #editor .nudge-arrow:active {
   background: var(--accent-dim);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .nudge-up   { grid-column: 2; grid-row: 1; }
@@ -577,11 +581,11 @@
   width: 48px;
   padding: 3px 4px;
   font-size: 12px;
-  font-family: 'Consolas', 'Courier New', monospace;
+  font-family: var(--gl-code);
   text-align: center;
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
   border-radius: 3px;
 }
 
@@ -613,14 +617,14 @@
   width: 6px;
 }
 #editor ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
 }
 #editor ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--edge);
   border-radius: 3px;
 }
 #editor ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-dim);
+  background: var(--gl-ink);
 }
 
 /* ---- What the first Gaia Mapper did not have ---- */
@@ -681,7 +685,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px var(--gl-scrim);
   z-index: 200;
   padding: 10px;
   min-width: 220px;
@@ -706,12 +710,12 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 4px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px var(--gl-scrim);
   user-select: text;
 }
 
 #editor dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--gl-scrim);
 }
 
 #editor dialog h2 {
@@ -726,4 +730,136 @@
   font-size: 12px;
   color: var(--text-dim);
   margin-bottom: 12px;
+}
+
+/* ---- Held sizes ----
+   The fonts of the theme have other measures than those the first Gaia Mapper was drawn with. Every box whose size
+   came from its text is given that size here, so that nothing of the layout moves with the font. */
+:where(#editor) :is(select, button, input) {
+  font-family: var(--gl-copy);
+}
+
+.app-title {
+  font-family: var(--gl-label);
+  font-size: 12.5px;
+  font-weight: 400;
+  display: inline-block;
+  width: 81.625px;
+  line-height: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* As wide as the list of the first Gaia Mapper was with its own scenes */
+#scene-selector {
+  width: 303px;
+  height: 26px;
+}
+
+#btn-layer {
+  width: 71.36px;
+  height: 25px;
+}
+
+#btn-grid {
+  width: 40.672px;
+  height: 24px;
+}
+
+#btn-undo, #btn-redo {
+  width: 28px;
+  height: 25px;
+}
+
+#btn-rom {
+  width: 59.344px;
+  height: 25px;
+}
+
+.toolbar-link {
+  width: 42.094px;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+#btn-layer, #btn-grid, #btn-undo, #btn-redo, #btn-rom {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.panel h3 {
+  font-family: var(--gl-label);
+  line-height: 15px;
+}
+
+#status-bar span {
+  line-height: 15px;
+}
+
+#prop-controls label, .prop-row {
+  line-height: 17px;
+}
+
+.asset-type-header {
+  font-family: var(--gl-label);
+  line-height: 14px;
+}
+
+#btn-block-view, #btn-pattern, #btn-resize, #btn-nudge, #btn-export-image {
+  width: 32px;
+  height: 27px;
+}
+
+/* A canvas stood on the line of its panel's text: 3px were under it, and 12px over it while it was empty */
+.panel canvas {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.panel canvas[height="0"] {
+  margin-top: 16px;
+}
+
+.prop-row span {
+  white-space: nowrap;
+}
+
+.prop-row span:first-child {
+  width: 41.83px;
+}
+
+.prop-row:has(#prop-tile-index) span:first-child {
+  width: 22.74px;
+}
+
+.resize-field label, .resize-label, .resize-info, .nudge-wrap-label, .asset-note, .asset-empty {
+  line-height: 15px;
+}
+
+#editor .resize-btn {
+  height: 22px;
+  white-space: nowrap;
+}
+
+#resize-cancel {
+  width: 60.25px;
+}
+
+#resize-confirm {
+  width: 59.63px;
+}
+
+.nudge-wrap-label {
+  width: 44.18px;
+  white-space: nowrap;
+}
+
+#editor dialog h2 {
+  font-family: var(--gl-label);
+  line-height: 19px;
+}
+
+#editor dialog p {
+  line-height: 16px;
 }

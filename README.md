@@ -2,7 +2,7 @@
 
 A page that edits the scenes of your own SNES ROM: the map with both layers mixed as the game does it, its metatiles, the tiles in video memory and the colors. The ROM stays on the device; the page only fetches the public map of the game from [gaia-games](https://github.com/GaiaLabsDev/gaia-games).
 
-This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.3.0 the editor is laid out and behaves as gaia-mapper did: its code was the specification, and "The editor" below is its reference. What gaia-mapper did not have is listed under "What is added".
+This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.3.0 the editor is laid out and behaves as gaia-mapper did: its code was the specification, and "The editor" below is its reference. Its colors and fonts are those of the GaiaLabs sites. What gaia-mapper did not have is listed under "What is added".
 
 ## Which games
 
@@ -68,7 +68,7 @@ With the keyboard alone: on the map the arrow keys move the cell marker, Enter s
 
 ### What is added
 
-- **Opening a ROM**, the list of ROMs that the GaiaLabs tools share, and "Forget": on the start screen, which has the look of the GaiaLabs sites.
+- **Opening a ROM**, the list of ROMs that the GaiaLabs tools share, and "Forget": on the start screen.
 - **Any game whose map describes its scenes**, not one game: the marks under Properties are those the game gives its metatiles, the picker has as many rows as the layer has metatiles, and the list of files follows what the scene loads.
 - **A file that cannot be written back** as it was read is greyed in the list, with the reason under it.
 - **Changed files** carry a dot in the list and a Discard button. Those of other scenes are listed at its end, with Export and Discard.
@@ -82,16 +82,33 @@ Changed files are kept in this browser for the ROM they belong to (its SHA-1), i
 
 Asset deltas are not offered: the delta functions of `@gaialabs/core` read and write folders with Node, so they do not run in a page.
 
-### Two looks
+### Look
 
-The editor keeps the colors, fonts and sizes of gaia-mapper (`src/editor.css`, taken from its `styles.css` and kept within `#editor`). The start screen uses the shared theme of the GaiaLabs sites (`theme/`, `src/style.css`). `test/page.test.ts` keeps the two apart.
+The layout, the sizes and the behaviour are gaia-mapper's; the colors and fonts are those of the GaiaLabs theme (`theme/`), so the editor follows the theme that the visitor chose on the sites, or the computer. `src/editor.css` is gaia-mapper's `styles.css` kept within `#editor`: its own names for colors stay and are set from theme tokens at its top, and its last part holds every size that used to come from the measures of a font, so that nothing moves with the theme's fonts.
+
+| Part | Token |
+|---|---|
+| Toolbar, side panels, status bar | `--gl-bg`, lines `--gl-line` |
+| Buttons, fields, lists | `--gl-raised`, edge `--gl-dim`, hover `--gl-soft` |
+| Text, dim text | `--gl-ink`, `--gl-dim` |
+| Title, active button, focus, checked box | `--gl-link` with `--gl-on-link` |
+| Errors, Discard | `--gl-bad` |
+| The map and the three canvases beside it | `--gl-navy` in every theme |
+| Selected metatile, tile and palette row; where a pattern came from | `--gl-link` as on navy |
+| Selected part of a metatile; a pattern that is stamped | `--gl-gold` |
+| The cell under the pointer | `--gl-gold-lit` |
+| Grid; a region while it is selected | `--gl-on-dark`, see-through |
+| Block view | `--gl-ember`, see-through |
+| Text, labels and headings, numbers | `--gl-copy`, `--gl-label`, `--gl-code` |
+
+The icons of the four kinds of files had a color each in gaia-mapper. The theme has no four tones that can be read as thin lines on all its grounds, so they are drawn in the color of the text and told apart by their shapes. `test/page.test.ts` checks that no file of the page writes a color of its own; the colors of a game's palette are data.
 
 ## Folders
 
 | Folder | Holds |
 |---|---|
 | `src/main.ts`, `index.html` | The page: opening a ROM, and the editor |
-| `src/style.css`, `src/editor.css` | The look of the start screen, from the theme; the look of the editor, from gaia-mapper |
+| `src/style.css`, `src/editor.css` | The layout of the start screen; the layout of the editor, from gaia-mapper. Both in the colors of the theme |
 | `src/stage.ts` | The map on a canvas: fit, zoom at the pointer, moving, clicks and drags of both buttons |
 | `src/save.ts` | Saving a file through the browser's save dialog, or as a download |
 | `src/edit.ts` | The steps of the editor and their history: cells as one step, undo, redo, 200 steps; nudging a map |
@@ -116,7 +133,8 @@ The editor keeps the colors, fonts and sizes of gaia-mapper (`src/editor.css`, t
 - **Real controls with names:** buttons, selects and checkboxes with labels or `aria-label`; the map and the picker take the focus and the arrow keys. Work in progress is marked with `aria-busy`.
 - **All addresses are relative**, so that the page works at any path. Links are `#game/region/scene`, where the scene is the place of its script in the ROM in hex; a script that gives several scenes numbers the later ones (`0C8000.2`).
 - **The stores are shared.** The library of ROMs and the scans belong to all GaiaLabs tools on one address (`@gaialabs/library`); never change their names here.
-- Colors and fonts of the start screen come from `theme/`; `style.css` holds its layout only. Those of the editor are in `editor.css`.
+- Colors and fonts come from `theme/`, also for what is drawn on a canvas (`tone` in `src/main.ts`). No file of the page writes a color of its own.
+- A size of the editor never comes from the measures of a font: see the last part of `editor.css`.
 - Keep the versions in `devDependencies` exact.
 - In documents, write "User", never a person's name.
 

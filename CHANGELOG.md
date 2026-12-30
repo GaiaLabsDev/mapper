@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.1 (2026-12-30)
+
+- The editor takes the colors and fonts of the GaiaLabs theme and follows the chosen theme; the map and the canvases beside it are navy in every theme. Its layout is unchanged: every size that came from the measures of a font is now written down.
+- The scene list is as wide as gaia-mapper's was (303 px), whatever the names of a game's scenes.
+- What is drawn over the map (selection, pattern, grid, block view) takes its colors from the theme. The icons of the kinds of files are in the color of the text.
+
 ## 0.3.0 (2026-12-30)
 
 - The editor has the layout, the look and the behaviour of gaia-mapper: the toolbar with the scene list, the "Layer N" list of files, Grid, block view, pattern mode, Resize, Nudge, export of the map as a picture, undo and redo; the metatiles of the edited layer on the left, 8 in a row; the tiles in video memory, the palette and the properties on the right; a status bar.
