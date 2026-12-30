@@ -46,18 +46,48 @@
     <section id="view" class="gl-deep" aria-labelledby="scene-name" aria-busy="false">
       <div id="bar">
         <h2 id="scene-name"></h2>
-        <fieldset id="layers"><legend>Show</legend>
+        <fieldset id="tool" class="row"><legend>Tool</legend>
+          <label><input type="radio" name="tool" id="tool-look" value="look" checked> Look</label>
+          <label><input type="radio" name="tool" id="tool-edit" value="edit"> Edit</label>
+        </fieldset>
+        <div id="steps" class="zoom" hidden><button type="button" id="undo" disabled>Undo</button><button type="button" id="redo" disabled>Redo</button></div>
+        <fieldset id="layers" class="row"><legend>Show</legend>
           <label><input type="checkbox" id="layer1" checked> Layer 1</label>
           <label><input type="checkbox" id="layer2" checked> Layer 2</label>
+          <label><input type="checkbox" id="grid"> Grid</label>
         </fieldset>
         <div class="zoom"><button type="button" id="out" aria-label="Zoom out">−</button><button type="button" id="in" aria-label="Zoom in">+</button><button type="button" id="fit">Whole map</button><span id="zoom" aria-hidden="true"></span></div>
         <button type="button" class="gl-button quiet small" id="png">Save as a picture</button>
       </div>
-      <canvas id="stage" tabindex="0" role="application" aria-label="Map of the scene. Arrow keys move the selected cell; plus and minus zoom. The same is under Details as text." aria-describedby="about cell-text"></canvas>
+      <canvas id="stage" tabindex="0" role="application" aria-label="Map of the scene. Arrow keys move the selected cell; plus and minus zoom. With the tool Edit, Enter stamps the metatile and I takes the one that is there. The same is under Details as text and as buttons." aria-describedby="about cell-text"></canvas>
       <p id="about" role="status"></p>
       <p id="note" class="fine" role="status"></p>
     </section>
     <aside id="panel" aria-label="Details">
+      <details open id="d-edit" hidden><summary>Edit</summary>
+        <p id="edit-text" class="fine"></p>
+        <p class="fields"><label>Layer <select id="edit-layer"><option value="1">Layer 1</option><option value="2">Layer 2</option></select></label>
+          <label>Metatile <input id="edit-block" type="number" min="0" max="255" value="0" inputmode="numeric"></label>
+          <label>Part <select id="edit-part"><option value="0">Top left</option><option value="1">Top right</option><option value="2">Bottom left</option><option value="3">Bottom right</option></select></label></p>
+        <p class="gl-actions"><button type="button" class="gl-button quiet small" id="stamp-here">Stamp on the selected cell</button> <button type="button" class="gl-button quiet small" id="take-here">Take from the selected cell</button></p>
+        <fieldset id="part"><legend>This part of the metatile</legend>
+          <p id="part-text" class="fine"></p>
+          <p class="fields"><label>Tile <input id="part-tile" type="number" min="0" inputmode="numeric"></label>
+            <label>Palette row <select id="part-row"></select></label></p>
+          <p class="fields"><label><input type="checkbox" id="part-flipx"> Flipped across</label>
+            <label><input type="checkbox" id="part-flipy"> Flipped down</label>
+            <label><input type="checkbox" id="part-priority"> Priority</label><span id="part-marks" class="fields"></span></p>
+          <p class="fine">A click on a tile under Tiles gives this part that tile.</p>
+        </fieldset>
+        <details id="d-size"><summary>Size of the map</summary>
+          <p id="size-text" class="fine"></p>
+          <p class="fields"><label>Width in cells <input id="size-width" type="number" min="1" inputmode="numeric"></label> <label>Height in cells <input id="size-height" type="number" min="1" inputmode="numeric"></label></p>
+          <fieldset id="anchor"><legend>What is there stays at the</legend></fieldset>
+          <p class="gl-actions"><button type="button" class="gl-button quiet small" id="resize">Resize</button></p>
+        </details>
+        <h3>Your changes</h3>
+        <p id="work-text" class="fine"></p><ul id="work-list"></ul>
+      </details>
       <details open id="d-cell"><summary>Selected cell</summary><p id="cell-text" class="fine">Click a cell of the map, or move with the arrow keys while the map has the focus.</p><div class="scroll"><table id="cell"></table></div></details>
       <details open id="d-blocks"><summary>Metatiles</summary>
         <p><label>Of <select id="blocks-layer"><option value="1">Layer 1</option><option value="2">Layer 2</option></select></label></p>
@@ -69,11 +99,13 @@
         <p id="colors-text" class="fine"></p><canvas id="colors" class="sheet" role="img" aria-labelledby="colors-text"></canvas>
         <details id="d-colors-list"><summary>The colors as text</summary><ol id="colors-list" start="0"></ol></details></details>
       <details id="d-files"><summary>Files of this scene</summary><div class="scroll"><table id="files"></table></div><ul id="skipped"></ul>
-        <h3>Export</h3><p class="fine">A file as the tools of the map extract it from the ROM: unpacked, ready for a patch.</p><ul id="exports"></ul></details>
+        <h3>Export and import</h3><p class="fine">A file as the tools of the map extract it from the ROM: unpacked, ready for a patch. An imported file takes the place of the one in the scene, and can be taken back with Undo.</p><ul id="exports"></ul>
+        <input type="file" id="import-file" class="file" aria-label="File to import" tabindex="-1"></details>
       <details id="d-text"><summary>The map as text</summary><p class="fine">The metatile number of each cell, in hex, row by row.</p><div id="map-text"></div></details>
     </aside>
   </div>
 </main>
+<dialog id="ask" aria-labelledby="ask-title"><form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><p class="gl-actions"><button value="yes" class="gl-button" id="ask-yes"></button> <button value="no" class="gl-button quiet">Cancel</button></p></form></dialog>
 <p id="live" aria-live="polite"></p>
 </div>
 <noscript>This page needs JavaScript: it reads your ROM in the browser.</noscript>

@@ -65,9 +65,9 @@ export function describeBlend(blend: Blend, present: Pair): string {
  * picture stays clear, unless math changes the backdrop.
  * @param words the 256 colors of the scene @returns nothing when no layer is shown
  */
-export function mixed(planes: readonly [Plane | undefined, Plane | undefined], shown: Pair, display: Pick<Display, 'registers'>, words: Uint16Array): Picture | undefined {
+export function mixed(planes: readonly [Plane | undefined, Plane | undefined], shown: Pair, display: Pick<Display, 'registers'>, words: Uint16Array, part?: { left: number; top: number; width: number; height: number }): Picture | undefined {
     const first = shown[0] ? planes[0] : undefined, second = shown[1] ? planes[1] : undefined, size = first ?? second;
     if (!size) return;
     const registers = first && second ? display.registers ?? PLAIN : { tm: 3 };
-    return compose([first, second], words, registers, { width: size.width, height: size.height, clear: true }).picture;
+    return compose([first, second], words, registers, { width: part?.width ?? size.width, height: part?.height ?? size.height, left: part?.left, top: part?.top, clear: true }).picture;
 }

@@ -1,5 +1,5 @@
 // What the worker does for scenes, apart from the worker itself, so that tests can call it.
-import { encodeView, readScenes, SCENES_FORMAT, viewOf, type Scene, type View, type ViewCodec, type ViewSpec } from '@gaialabs/core';
+import { decodeView, encodeView, readScenes, SCENES_FORMAT, viewOf, type Scene, type View, type ViewCodec, type ViewSpec } from '@gaialabs/core';
 import type { Desk, Found, Game } from '@gaialabs/library/worker';
 import type { Extracted, Scan, SceneFiles } from './types.ts';
 
@@ -35,6 +35,19 @@ export async function encodeFile({ file: name, view }: { file: string; view: Vie
     if (!file || !type) throw new Error(`The map has no file called ${name}`);
     if (!spec) throw new Error('The map names no view for it');
     return { name: `${name}.${type.extension}`, bytes: encodeView(view, spec, game!.codecs).slice() };
+}
+
+/**
+ * A file that the visitor brings, in the extracted form, read with the view of the file it is to replace.
+ * It is refused when it cannot be read, or would not be written back as it is.
+ */
+export async function decodeFile({ file: name, bytes }: { file: string; bytes: Uint8Array }, desk: Desk): Promise<View> {
+    const game = await desk.game, file = game?.files.get(name), type = file && game!.root.fileTypes[file.type], spec = file && type && viewOf(file, type);
+    if (!file || !type) throw new Error(`The map has no file called ${name}`);
+    if (!spec) throw new Error('The map names no view for it');
+    const view = decodeView(bytes, spec, game!.codecs), save = saveOf(view, spec, bytes, game!.codecs);
+    if (save !== true) throw new Error(save);
+    return view;
 }
 
 /** Decodes every file that a scene loads. A load that cannot be shown is reported with the reason, and the rest goes on */
