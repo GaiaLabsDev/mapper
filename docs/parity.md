@@ -91,7 +91,7 @@ Source lines are of `gaia-mapper/src/`.
 | 51 | Export of a file | Save dialog with the name of the file; `Exported …`, `Export cancelled`, or the download with the reason (`index.ts:530-606`, `ui/file-save.ts`) | same | T S (the dialog of the system itself: C) |
 | 52 | What an exported file holds | The file of the payload | deliberate: the form that the map of the game gives the file in gaia-kit; a palette is 224 bytes where the original wrote 512 | S |
 | 53 | Import of a file | File dialog for the extension; `Imported <file> as <kind>` | same | S |
-| 54 | Import and undo | Not a step; older steps stay and apply to the new file | deliberate: one step that Ctrl+Z takes back | S |
+| 54 | Import and undo | Not a step; older steps stay and apply to the new file | deliberate: one step that Ctrl+Z takes back, decided by the User on 2026-12-31 | S |
 | 55 | Grid button | Grid on the map, the metatiles and the tiles (`index.ts:608-617`) | same | T S |
 | 56 | Block view button | Marks blocked quarters on the map and the metatiles (`index.ts:619-626`) | same; disabled for a game whose map names no mark | T S |
 | 57 | Pattern button | Turns the mode on and off; `Pattern mode ON — select a region`, `Pattern mode OFF` (`index.ts:186-193`) | same | T S |
