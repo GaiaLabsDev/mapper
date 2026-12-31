@@ -203,15 +203,14 @@ async function select(index: number) {
         }
         views.set(at, open.pool.get(at)!);
     }
-    state.layer = 1; state.visible = [true, true]; state.picked = false;
-    if (state.block >= 0) state.block = state.part = 0;
+    // What is selected stays from scene to scene: the metatile and its part, the tile and the palette row
+    state.layer = 1; state.visible = [true, true];
     setPatternMode(false);
     shown = { index, scene, got, views, board: new Board(scene, views, scan.metatile), blend: blendOf(scene.display), maps: [], planes: [undefined, undefined], sheets: [], counts: [] };
     rebuild();
     // A scene with a map for layer 2 only
     if (!layerAvailable(1) && layerAvailable(2)) state.layer = 2;
     updateLayerButton(); updatePatternUI();
-    state.tile = state.row = 0;
     refreshAll(true);
     editor.setAttribute('aria-busy', 'false');
     const missing = new Set(shown.planes.flatMap(p => p?.missing ?? []));
@@ -251,7 +250,7 @@ function setActiveLayer(layer: Layer) {
     if (state.layer === layer) return;
     state.layer = layer;
     updateLayerButton(); setPatternMode(false); updatePatternUI();
-    syncGfxAndPalette(); updateProps();
+    updateProps();
     refreshPicker(); refreshGfx(); refreshPalette(); view.redraw();
 }
 /** After a layer is shown or hidden: place and zoom stay unless the picture has another size */
@@ -307,7 +306,8 @@ function describeLayerFit(): string | undefined {
 const mixedNow = (part?: { left: number; top: number; width: number; height: number }) => shown && mixed(shown.planes, [layerShown(1), layerShown(2)], shown.scene.display, shown.board.words, part);
 function showComposite(fit: boolean) {
     const picture = mixedNow();
-    if (!picture) hover.x = hover.y = -1;
+    // The marked cell belongs to the picture as it was: another size, and it is gone
+    if (!picture || picture.width !== view.width || picture.height !== view.height) hover.x = hover.y = -1;
     view.show(picture, fit);
     $<HTMLButtonElement>('btn-export-image').disabled = !picture;
 }
@@ -344,7 +344,7 @@ const baseCursor = () => pat.mode && pat.data ? 'copy' : 'crosshair';
 function updatePatternUI() {
     const button = $('btn-pattern'), canvas = $('main-canvas');
     button.classList.toggle('active', pat.mode); button.setAttribute('aria-pressed', String(pat.mode));
-    view.cursor = baseCursor(); canvas.style.cursor = view.cursor;
+    canvas.style.cursor = baseCursor();
     canvas.classList.toggle('pattern-stamp', pat.mode && !!pat.data);
     if (!pat.mode || !pat.data) patternSource = undefined;
     refreshPicker();
@@ -489,6 +489,8 @@ const view = new CanvasView($<HTMLCanvasElement>('main-canvas'), {
 });
 addEventListener('keydown', e => { if (e.key === 'Control') $('main-canvas').style.cursor = 'copy'; });
 addEventListener('keyup', e => { if (e.key === 'Control') $('main-canvas').style.cursor = baseCursor(); });
+// A canvas takes the keyboard only when the keyboard goes there (Tab), never by a click
+for (const id of ['main-canvas', 'tileset-picker-canvas']) $(id).addEventListener('focus', () => { if (!$(id).matches(':focus-visible')) $(id).blur(); });
 // The same with the keyboard: the arrow keys move the marker that the pointer moves
 $('main-canvas').addEventListener('keydown', e => {
     const a = area();
@@ -567,11 +569,14 @@ function refreshPicker() {
         if (!shown || block >= (shown.counts[state.layer - 1] ?? 0)) return;
         selected(block, part); info(`Picked metatile ${block} quad ${part}`);
     };
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    /** Ends a press of the right button that is under way; set while there is one */
+    let rightUp: ((clientX: number, clientY: number) => void) | undefined;
+    // The menu never opens. Where the page is asked for it and never saw the right button go up, that is the click
+    canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (!(e.buttons & 2)) rightUp?.(e.clientX, e.clientY); });
     canvas.addEventListener('mousedown', e => {
         if (e.button === 0) {
             // The left button takes what is under it, also while it is moved
-            e.preventDefault(); canvas.focus(); take(e.clientX, e.clientY);
+            e.preventDefault(); take(e.clientX, e.clientY);
             const move = (me: MouseEvent) => take(me.clientX, me.clientY), up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
             addEventListener('mousemove', move); addEventListener('mouseup', up);
         } else if (e.button === 2) {
@@ -580,11 +585,14 @@ function refreshPicker() {
             const from = at(e.clientX, e.clientY), x0 = e.clientX, y0 = e.clientY;
             let started = false;
             const move = (me: MouseEvent) => {
+                if (!(me.buttons & 2)) return rightUp?.(me.clientX, me.clientY);
                 if (!started) { if ((me.clientX - x0) ** 2 + (me.clientY - y0) ** 2 < 36) return; started = true; pick.dragging = true; pick.c1 = from.col; pick.r1 = from.row; }
                 const to = at(me.clientX, me.clientY); pick.c2 = to.col; pick.r2 = to.row; refreshPicker();
             };
-            const up = (ue: MouseEvent) => {
-                if (ue.button !== 2) return;
+            const up = (ue: MouseEvent) => { if (ue.button === 2) rightUp?.(ue.clientX, ue.clientY); };
+            rightUp = (clientX, clientY) => {
+                const ue = { clientX, clientY };
+                rightUp = undefined;
                 removeEventListener('mousemove', move); removeEventListener('mouseup', up);
                 pick.dragging = false;
                 const c1 = Math.min(pick.c1, pick.c2), r1 = Math.min(pick.r1, pick.r2), c2 = Math.max(pick.c1, pick.c2), r2 = Math.max(pick.r1, pick.r2), w = c2 - c1 + 1, h = r2 - r1 + 1;
@@ -693,7 +701,7 @@ $('prop-tile').addEventListener('change', () => {
 addEventListener('keydown', e => {
     if (!e.altKey || $('editor').hidden) return;
     const tag = document.activeElement?.tagName, key = e.key.toLowerCase();
-    if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT' && (document.activeElement as HTMLInputElement).type !== 'checkbox') return;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     const box = ({ h: $<HTMLInputElement>('prop-hflip'), v: $<HTMLInputElement>('prop-vflip'), p: $<HTMLInputElement>('prop-priority') } as Record<string, HTMLInputElement>)[key] ?? markBoxes().find(b => b.dataset.key === key);
     if (!box || box.disabled) return;
     e.preventDefault(); box.checked = !box.checked; onPropChange();
@@ -791,7 +799,7 @@ function after(change: Change) {
     if (!open) return;
     if (shown?.views.has(change.file)) {
         const { board, scene, maps: layers, planes } = shown, mine = [0, 1].filter(i => layers[i]?.load.file === change.file);
-        if (change.kind === 'whole') { rebuild(true); syncGfxAndPalette(); refreshAll(true); }
+        if (change.kind === 'whole') { rebuild(true); refreshAll(true); }
         else if (mine.length) {
             for (const i of mine) {
                 const map = layers[i]!.view;
@@ -831,9 +839,8 @@ $('btn-undo').addEventListener('click', () => undo());
 $('btn-redo').addEventListener('click', () => undo(true));
 addEventListener('keydown', e => {
     if (!e.ctrlKey || $('editor').hidden || $<HTMLDialogElement>('ask').open) return;
-    // In a field, these keys belong to its text
-    const target = e.target, field = target instanceof HTMLInputElement && target.type !== 'checkbox' || target instanceof HTMLTextAreaElement, key = e.key.toLowerCase();
-    if (field || key !== 'z' && key !== 'y') return;
+    const key = e.key.toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
     e.preventDefault(); undo(key === 'y' || e.shiftKey);
 });
 
@@ -869,7 +876,7 @@ async function discard(at: number, name: string) {
         const fresh = await o.look.fresh(name), file = o.pool.get(at);
         await work.remove(o.map.sha1, name);
         o.kept.delete(at); o.changed.delete(at); o.history.clear(at);
-        if (file) { apply(o.pool, { kind: 'whole', file: at, what: 'Discard', before: file.view, after: fresh }); if (o === open && shown?.views.has(at)) { rebuild(true); syncGfxAndPalette(); refreshAll(true); } }
+        if (file) { apply(o.pool, { kind: 'whole', file: at, what: 'Discard', before: file.view, after: fresh }); if (o === open && shown?.views.has(at)) { rebuild(true); refreshAll(true); } }
         updateUndoRedo(); await fillWork(); info(`Discarded the changes to ${name}`);
     } catch (e) { info(`${name} could not be put back: ${(e as Error).message}`); }
 }
@@ -998,7 +1005,8 @@ function toggleDrop(panel: string, before?: () => boolean | void) {
     node.classList.add('open'); button.setAttribute('aria-expanded', 'true');
 }
 addEventListener('click', e => { for (const [button, panel] of DROPS) if (!$(panel).contains(e.target as Node) && !$(button).contains(e.target as Node)) { $(panel).classList.remove('open'); $(button).setAttribute('aria-expanded', 'false'); } });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeDrops(); });
+// Escape closes the two small panels, and the one of the ROM; the list of files stays, as it did
+addEventListener('keydown', e => { if (e.key === 'Escape') closeDrops('asset-dropdown'); });
 $('btn-layer').addEventListener('click', () => toggleDrop('asset-dropdown', buildAssets));
 $('btn-rom').addEventListener('click', () => toggleDrop('rom-dropdown'));
 
@@ -1024,6 +1032,7 @@ let anchor = 'top-right';
 const sizeUnit = (map: TilemapView) => map.width % BLOCK === 0 && map.height % BLOCK === 0 ? BLOCK : 1;
 function updateResizeInfo() {
     const map = activeMap(), w = parseInt($<HTMLInputElement>('resize-width').value, 10) || 0, h = parseInt($<HTMLInputElement>('resize-height').value, 10) || 0, node = $('resize-info'), bad = w < 1 || h < 1;
+    // How much room a game has for a map, its files do not say: the first Gaia Mapper knew "max 32" of its one game
     node.textContent = bad ? 'Width and height must be at least 1' : `${w}\u00d7${h} = ${w * h} ${map && sizeUnit(map.view) === 1 ? 'cells' : 'blocks'}`;
     node.className = bad ? 'resize-info error' : 'resize-info';
     $<HTMLButtonElement>('resize-confirm').disabled = bad;
@@ -1046,7 +1055,7 @@ $('resize-height').addEventListener('input', updateResizeInfo);
 $('resize-cancel').addEventListener('click', () => closeDrops());
 $('resize-confirm').addEventListener('click', () => {
     const map = activeMap(), w = parseInt($<HTMLInputElement>('resize-width').value, 10), h = parseInt($<HTMLInputElement>('resize-height').value, 10);
-    if (!map || !open || !(w >= 1) || !(h >= 1)) return;
+    if (!map || !open || !(w >= 1) || !(h >= 1) || $<HTMLButtonElement>('resize-confirm').disabled) return;
     const before = map.view, unit = sizeUnit(before);
     if (w * unit === before.width && h * unit === before.height) return closeDrops();
     if (!changeable(map.load.file)) return closeDrops();
