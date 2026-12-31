@@ -20,7 +20,8 @@ npm install --no-save --no-package-lock ../gaia-kit/packages/core ../gaia-kit/pa
 |---|---|
 | `npm run build` | Builds the page into `dist/`, with the maps of `main` of gaia-games |
 | `npm run preview` | Serves `dist/` at http://localhost:4175/mapper/ |
-| `npm run check` | Type check, tests, build, and the check of what was built. Run it before every commit |
+| `npm run check` | Type check, tests, build, the check of what was built, and the test with real input. Run it before every commit |
+| `npm run test:input` | Drives the built page in a browser with real presses, moves, wheel turns and keys, on a made-up game (`test/input`). It uses the browser of Playwright (`npx playwright install chromium`), else Chrome or Edge of the computer; `MAPPER_BROWSER` names another, `MAPPER_HEADED=1` shows it |
 | `npm run theme` | Takes the shared look over from GaiaLabsDev.github.io, next to this folder |
 
 To build with maps that are not on `main` yet, name a folder: `GAIA_GAMES=../gaia-games npm run build` (in PowerShell: `$env:GAIA_GAMES='../gaia-games'; npm run build`).
@@ -118,7 +119,8 @@ The icons of the four kinds of files had a color each in gaia-mapper. The theme 
 | `src/mix.ts` | The words for the mix of the two layers, and the call of `compose` of `@gaialabs/view` |
 | `scripts/` | Build, check of the build, preview, theme |
 | `theme/` | A copy of the look of the GaiaLabs sites. Do not edit it here |
-| `test/` | Tests, on made-up data |
+| `test/` | Tests, on made-up data; `test/input` drives the page in a browser |
+| `docs/parity.md` | Every interaction of gaia-mapper, and how this editor stands to it |
 
 ## Rules
 

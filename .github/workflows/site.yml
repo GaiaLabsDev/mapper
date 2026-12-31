@@ -29,6 +29,8 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      # The browser for the tests that use real input (test/input)
+      - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run check
       - id: upload
         if: github.event_name != 'pull_request'

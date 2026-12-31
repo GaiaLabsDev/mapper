@@ -1,5 +1,12 @@
 # Changes
 
+## 0.3.2 (2026-12-30)
+
+- Every interaction of gaia-mapper was compared with this editor under the same real input; `docs/parity.md` lists all 71, with the place in the source of the original and how each is proven.
+- A right click takes the metatile also when the page never sees the button go up (a gesture, a mouse tool or a menu of the system can swallow that): the next move of the pointer without the button, or the request for the menu, ends the click. The same in the metatiles.
+- As in gaia-mapper again: Ctrl and a left drag go on taking what the pointer passes; a click on the map or the metatiles leaves the keyboard on the page (Tab still brings it there); Escape closes the resize and the nudge panel but not the list of files; Alt and a letter do nothing while a checkbox has the keyboard; Ctrl+Z and Ctrl+Y work while a number field has it; another scene keeps the selected metatile, tile and palette row; the cursor after moving the view; Cmd and a click is a plain click.
+- `npm run check` now drives the built page in a browser with real input on a made-up game (`test/input`, 75 checks).
+
 ## 0.3.1 (2026-12-30)
 
 - The editor takes the colors and fonts of the GaiaLabs theme and follows the chosen theme; the map and the canvases beside it are navy in every theme. Its layout is unchanged: every size that came from the measures of a font is now written down.
