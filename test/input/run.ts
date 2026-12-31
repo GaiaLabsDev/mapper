@@ -15,7 +15,11 @@ if (!existsSync(join(dist, 'main.js'))) { console.error('There is no build to te
 
 // A "ROM" of made-up bytes: the page only takes its SHA-1 from it
 const rom = Buffer.from(Uint8Array.from({ length: 0x8000 }, (_, i) => i * 7 + (i >> 8) & 255)), sha1 = createHash('sha1').update(rom).digest('hex');
-const maps = JSON.stringify({ stamp: 'made-up', maps: [{ game: 'made-up', region: 'us', title: 'Made-up Game', sha1, code: true }] });
+// Two more: a game whose map has files with views and no scenes, and one whose map has neither. And a ROM that no map knows
+const romOf = (seed: number) => { const bytes = Buffer.from(Uint8Array.from({ length: 0x8000 }, (_, i) => i * seed + (i >> 7) & 255)); return { bytes, sha1: createHash('sha1').update(bytes).digest('hex') }; };
+const filesRom = romOf(11), bareRom = romOf(13), strangeRom = romOf(17);
+const maps = JSON.stringify({ stamp: 'made-up', maps: [{ game: 'made-up', region: 'us', title: 'Made-up Game', sha1, code: true },
+    { game: 'made-up-files', region: 'us', title: 'Made-up Files', sha1: filesRom.sha1, code: false }, { game: 'made-up-bare', region: 'us', title: 'Made-up Bare', sha1: bareRom.sha1, code: false }] });
 const server = createServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url!, 'http://x').pathname).replace(/^\/mapper/, '')).replace(/^(\.\.[\\/])+/, '');
     if (path.replaceAll('\\', '/') === '/maps/index.json') return void response.writeHead(200, { 'content-type': TYPES['.json'] }).end(maps);
@@ -71,7 +75,8 @@ try {
     await page.setInputFiles('#file', { name: 'made-up.sfc', mimeType: 'application/octet-stream', buffer: rom });
     await page.waitForSelector('body.editing', { timeout: 8000 }).catch(async () => { throw new Error('the ROM did not open: ' + await text('message') + ' ' + errors.join(' | ')); });
     check('a ROM opens the editor with no scene', (await info()) === 'Loaded Made-up Game' && await disabled('btn-undo') && await disabled('btn-export-image'), await info());
-    check('the scenes are listed as #number name', (await page.locator('#scene-selector option').allTextContents()).join('|') === '-- Select Scene --|#001 Made-up Town|#002 Made-up Cave');
+    check('the scenes are listed as #number name', (await page.locator('#scene-selector option').allTextContents()).slice(0, 3).join('|') === '-- Select Scene --|#001 Made-up Town|#002 Made-up Cave');
+    check('… in the group that the map puts them in, and behind them the files by their type', (await page.locator('#scene-selector optgroup').evaluateAll(g => g.map(o => `${(o as HTMLOptGroupElement).label}:${o.children.length}`))).join('|') === 'Made Up Land:2|Files: Tiles:1|Files: Colors:1|Files: Sheet:2|Files: Map:3');
     await page.selectOption('#scene-selector', { label: '#001 Made-up Town' });
     await page.waitForFunction(() => document.getElementById('status-info')!.textContent!.startsWith('Loaded: '));
     check('a scene loads, layer 1 edited', (await info()).startsWith('Loaded: Made-up Town (ID 1)') && (await text('btn-layer')).startsWith('Layer 1'), await info());
@@ -287,11 +292,105 @@ try {
     const cave = (await cellAt(...A))!;
     await page.mouse.click(...A, right);
     check('its first right click takes a metatile of its own map', await picked() === (cave.x + cave.y * 7) % 32, await info());
+
+    // ---- A file alone, in a game that has scenes: the same file, with its changes ----
+    await page.mouse.click(picker.x + 2.25 * step, picker.y + 0.25 * step);
+    await page.mouse.click(...A);
+    await page.selectOption('#scene-selector', { label: 'map_cave' });
+    await page.waitForFunction(() => document.getElementById('status-info')!.textContent!.startsWith('Loaded: map_cave'));
+    check('a file of a game with scenes opens alone, as numbers until something is chosen', /^Loaded: map_cave \u2014 Map, 32\u00d732 cells of 16 pixels; drawn as numbers \u2014 choose a tileset, a bitmap, a palette to draw it with in the Layer list$/.test(await info()), await info());
+    const caveFile = (await cellAt(...A))!;
+    await page.mouse.click(...A, right);
+    check('… and is the file that the scene changed', cave.x === caveFile.x && cave.y === caveFile.y && await picked() === 2, `${JSON.stringify(cave)} ${JSON.stringify(caveFile)} ${await info()}`);
+    check('the link names the file', new URL(page.url()).hash === '#made-up/us/file/map_cave', page.url());
+
+    // ---- A game without scenes: its files one at a time ----
+    const openRom = async (name: string, buffer: Buffer) => { await page.click('#btn-rom'); await page.click('#rom-home'); await page.setInputFiles('#file', { name, mimeType: 'application/octet-stream', buffer }); };
+    const loaded = (name: string) => page.waitForFunction(n => document.getElementById('status-info')!.textContent!.startsWith(`Loaded: ${n}`) && document.getElementById('editor')!.getAttribute('aria-busy') === 'false', name);
+    const choose = async (role: string, value: string, name: string) => { if (!await has('asset-dropdown', 'open')) await page.click('#btn-layer'); await page.evaluate(() => { document.getElementById('status-info')!.textContent = ''; }); await page.selectOption(`#asset-dropdown select[data-role=${role}]`, value); await loaded(name); };
+    const pickedTile = async () => { const m = /^Picked tile \$([0-9A-F]{3})$/.exec(await info()); return m ? parseInt(m[1], 16) : -1; };
+    await openRom('made-up-files.sfc', filesRom.bytes);
+    await page.waitForFunction(() => document.getElementById('status-info')!.textContent!.startsWith('Loaded Made-up Files'), null, { timeout: 8000 });
+    check('a game whose map describes no scenes opens the editor with its files', (await info()) === 'Loaded Made-up Files \u2014 its map does not describe scenes yet: 6 file(s) can be opened one at a time', await info());
+    check('… listed by their type, in the game\'s own words', (await page.locator('#scene-selector option').first().textContent()) === '-- Select File --' && (await page.locator('#scene-selector optgroup').evaluateAll(g => g.map(o => (o as HTMLOptGroupElement).label))).join('|') === 'Files: Screen|Files: Plain|Files: Tiles|Files: Colors|Files: Map|Files: Sheet');
+    await page.selectOption('#scene-selector', { label: 'screen_title' }); await loaded('screen_title');
+    check('a map whose cells name tiles opens with cells of 8 pixels', (await info()) === 'Loaded: screen_title \u2014 Screen, 16\u00d712 cells of 8 pixels; drawn as numbers \u2014 choose a bitmap, a palette to draw it with in the Layer list', await info());
+    const screenTile = (c: { x: number; y: number }) => (c.x + c.y * 3) % 64;
+    const main2 = await box('main-canvas'), mid = [main2.x + main2.width / 2, main2.y + main2.height / 2] as const, P = [mid[0] - 90, mid[1] - 60] as const, Q = [mid[0] + 70, mid[1] + 50] as const;
+    const p = (await cellAt(...P))!, q = (await cellAt(...Q))!;
+    check('the status line names the cell and its tile', !!p && (await text('status-coords')) === `Map (${q.x}, ${q.y}) Tile: $${screenTile(q).toString(16).toUpperCase().padStart(3, '0')}`, await text('status-coords'));
+    await page.mouse.click(...P, right);
+    check('a right click takes the tile of a cell, with its palette row', await pickedTile() === screenTile(p) && (await text('prop-palette-index')) === String(p.y % 4) && (await text('prop-tile-index')) === `$${screenTile(p).toString(16).toUpperCase().padStart(3, '0')}`, `${await info()} ${await text('prop-palette-index')}`);
+    check('… and the flips are those of what is stamped: off', !await disabled('prop-hflip') && !await checked('prop-hflip') && await disabled('btn-block-view'));
+    const numbers = await look('main-canvas'), tilePicker = await box('tileset-picker-canvas'), tstep = tilePicker.width / 16;
+    await page.mouse.click(tilePicker.x + 5.5 * tstep, tilePicker.y + 2.5 * tstep);
+    check('the picker offers tiles, 16 in a row', await pickedTile() === 37, await info());
+    await page.click('#prop-hflip');
+    await page.mouse.click(...Q);
+    await page.mouse.click(...P, right);
+    check('(another cell is taken: no flip)', !await checked('prop-hflip'));
+    await page.mouse.click(...Q, right);
+    check('a click stamps the tile with the flips that are set', await pickedTile() === 37 && await checked('prop-hflip') && !await disabled('btn-undo') && (await look('main-canvas')) !== numbers, await info());
+    await page.keyboard.press('Control+z'); await page.mouse.click(...Q, right);
+    check('… that Ctrl+Z takes back, flips and all', await pickedTile() === screenTile(q) && !await checked('prop-hflip'), await info());
+    await page.keyboard.press('Control+y'); await away();
+    // What it is drawn with
+    await choose('tiles', 'tiles_all', 'screen_title');
+    const grey = await look('main-canvas');
+    check('a chosen bitmap draws the cells, in greys', !(await info()).includes('drawn as numbers') && (await info()).endsWith('choose a palette to draw it with in the Layer list') && grey !== numbers && await has('asset-dropdown', 'open'), await info());
+    check('… and the row of the palette waits for a palette', await page.locator('#asset-dropdown select[data-role=row]').isDisabled());
+    await choose('palette', 'colors_all', 'screen_title');
+    const colored = await look('main-canvas');
+    check('a chosen palette colors them', colored !== grey && (await info()) === 'Loaded: screen_title \u2014 Screen, 16\u00d712 cells of 8 pixels', await info());
+    await choose('row', '2', 'screen_title');
+    check('… from the row that is chosen', (await look('main-canvas')) !== colored);
+    await page.locator('#asset-dropdown .asset-entry', { hasText: 'screen_title' }).locator('.export-btn').click();
+    await page.waitForFunction(() => /^(Exported|No save dialog)/.test(document.getElementById('status-info')!.textContent!));
+    for (let i = 0; i < 40 && saved.at(-1) !== 'screen_title.scr'; i++) await page.waitForTimeout(50);
+    check('the file is exported under its own name, and listed as changed', saved.at(-1) === 'screen_title.scr' && await page.locator('#asset-dropdown .asset-name.changed', { hasText: 'screen_title' }).count() === 1, saved.join());
+    await page.mouse.click(700, 893);
+    // A format without palette rows and flips
+    await page.selectOption('#scene-selector', { label: 'plain_board' }); await loaded('plain_board');
+    check('a map whose format has no flips and no palette rows offers none', await disabled('prop-hflip') && await disabled('prop-priority') && await page.locator('#prop-row').isDisabled() && !await page.locator('#prop-tile').isDisabled());
+    const pp = (await cellAt(...mid))!;
+    await page.mouse.click(tilePicker.x + 3.5 * tstep, tilePicker.y + 0.5 * tstep);
+    await page.mouse.click(...mid); await page.mouse.click(...mid, right);
+    check('… and takes a stamped tile all the same', !!pp && await pickedTile() === 3, await info());
+    // Back: the choices and the change are kept
+    await page.selectOption('#scene-selector', { label: 'screen_title' }); await loaded('screen_title');
+    check('what a file is drawn with is remembered', (await info()) === 'Loaded: screen_title \u2014 Screen, 16\u00d712 cells of 8 pixels' && await disabled('btn-undo'), await info());
+    await page.mouse.click(...Q, right);
+    check('… and the file keeps its change from file to file', await pickedTile() === 37 && await checked('prop-hflip'), await info());
+    // Tiles and colors alone
+    await page.selectOption('#scene-selector', { label: 'tiles_all' }); await loaded('tiles_all');
+    check('a sheet of tiles is shown, not changed', (await info()) === 'Loaded: tiles_all \u2014 Tiles; shown here, not changed \u2014 choose a palette to draw it with in the Layer list' && !await disabled('btn-export-image') && (await look('main-canvas')) !== '' && (await look('gfx-canvas')) !== '', await info());
+    await page.click('#btn-resize');
+    check('… so there is no map to resize', (await info()) === 'No tilemap loaded' && !await has('resize-dropdown', 'open'), await info());
+    await page.selectOption('#scene-selector', { label: 'colors_all' }); await loaded('colors_all');
+    check('colors fill the palette panel', (await info()) === 'Loaded: colors_all \u2014 Colors; shown here, not changed' && (await text('palette-text')).includes('fills the rows 0, 1, 2, 3, 4, 5, 6, 7'), `${await info()} / ${await text('palette-text')}`);
+    // A map of metatiles with a sheet of the visitor's choice
+    await page.selectOption('#scene-selector', { label: 'room_one' }); await loaded('room_one');
+    await choose('blocks', 'set_rooms', 'room_one'); await choose('tiles', 'tiles_all', 'room_one'); await choose('palette', 'colors_all', 'room_one');
+    await page.mouse.click(700, 893);
+    const r = (await cellAt(...P))!;
+    await page.mouse.click(...P, right);
+    check('a map of metatiles takes its sheet from the choice, and works as in a scene', (await info()) === `Picked metatile ${first(r)} quad ${/quad (\d)/.exec(await info())?.[1]}` && (await look('tileset-picker-canvas')) !== '' && !await disabled('prop-hflip'), await info());
+    await page.click('#prop-hflip');
+    check('… down to a change of the chosen sheet, which is a step of that file', /^Edit layer 1 tileset entry/.test(await page.evaluate(() => { (document.getElementById('btn-undo') as HTMLButtonElement).click(); return document.getElementById('status-info')!.textContent!.replace(/^Undo: /, ''); })), await info());
+    check('the link names the file of this game', new URL(page.url()).hash === '#made-up-files/us/file/room_one', page.url());
+
+    // ---- Nothing to edit: a plain message and the way to the explorer ----
+    await openRom('made-up-bare.sfc', bareRom.bytes);
+    await page.waitForFunction(() => document.getElementById('message')!.textContent!.includes('nothing to edit here'), null, { timeout: 8000 });
+    check('a game whose map has no scenes and no file with a view gets a message and a link to the explorer', (await text('message')).startsWith('The map of Made-up Bare does not describe scenes yet, and none of its files has a view') && (await page.locator('#message a').getAttribute('href')) === '../explore/' && !await page.evaluate(() => document.body.classList.contains('editing')), await text('message'));
+    await page.setInputFiles('#file', { name: 'strange.sfc', mimeType: 'application/octet-stream', buffer: strangeRom.bytes });
+    await page.waitForFunction(() => document.getElementById('message')!.textContent!.startsWith('No map of GaiaLabs knows this ROM'), null, { timeout: 8000 });
+    check('a ROM that no map knows gets the same link', (await page.locator('#message a').textContent()) === 'Open the ROM explorer');
     check('the page reported no error', !errors.length, errors.join(' | '));
 } catch (e) {
     failed++; console.error(`FAILED  the run stopped: ${(e as Error).message.split('\n').slice(0, 4).join(' / ')} (status line: ${await info().catch(() => '?')})`);
 } finally {
     await browser.close(); server.close();
 }
-console.log(`real input on a made-up game: ${passed} checks passed, ${failed} failed`);
+console.log(`real input on made-up games: ${passed} checks passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

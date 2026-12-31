@@ -10,6 +10,21 @@ export interface Scan {
     /** Empty when the format is not one that this page reads */
     scenes: Scene[];
     metatile?: Metatile;
+    /** The group that the map puts each scene number in; a number that is not here has none */
+    groups?: Record<number, string>;
+    /** The files of the map that can be opened one at a time, in the order of the map */
+    files?: Listed[];
+}
+/** A file of the map whose view is a map, a sheet of tiles or colors */
+export interface Listed {
+    name: string;
+    /** Its type, in the game's own word */
+    type: string;
+    /** Its start in the ROM */
+    at: number;
+    format: 'tilemap' | 'indexed-image' | 'palette';
+    /** A map: the size of a cell in pixels. 8 names a tile, 16 a metatile of another file */
+    cell?: number;
 }
 /** A decoded file of a scene */
 export interface SceneFile {

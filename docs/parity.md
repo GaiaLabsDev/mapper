@@ -81,7 +81,7 @@ Source lines are of `gaia-mapper/src/`.
 |---|---|---|---|---|
 | 42 | Choosing a scene | `Loading …`, then `Loaded: name (ID n) — blend`; layer 1 edited, both shown, history empty, pattern mode off, fitted (`index.ts:960-966`, `:1053-1067`) | same | T S |
 | 43 | What stays selected in the next scene | The metatile, its quarter, the tile, the palette row | fixed: they were reset | S |
-| 44 | The list of scenes | Grouped by place | deliberate: flat for now, decided by the User | T |
+| 44 | The list of scenes | Grouped by place: a group for each group of the map, its name with capitals and spaces, the groups by their lowest scene number, the scenes by number (`data/manifest.ts:43-66`, `editor/scene-selector.ts:21-48`) | same since 0.4.0, where the map of a game has groups. Compared entry for entry with the original on a local ROM: the 25 groups are equal. Added to them: the variants of a scene `with flag`, in its group, and behind the groups the scenes that the map puts in no group, which the original does not list | T S |
 | 45 | The name of a scene in the list | `#` and its number in hex, then the name | same | T |
 | 46 | Layer button | Opens the list of files, made again each time, closes the other panels (`index.ts:491-502`) | same | T S |
 | 47 | Click elsewhere; Escape | A click elsewhere closes the list; Escape does not (`index.ts:504`) | fixed: Escape closed it | T S |
@@ -107,6 +107,21 @@ Source lines are of `gaia-mapper/src/`.
 | 67 | Docs link | Opens the documentation | same | C |
 | 68 | ROM button, start screen, changes kept in the browser, links to a scene, the title of the page | None: the original loads one prepared payload | new: scenes come from the ROM of the visitor, decided by the User | T |
 
+## A file alone (new in 0.4.0)
+
+The original opens scenes only. A game whose map describes no scenes yet has files that the page can show, and a scene is not the only way to reach a file. All of this is new, decided by the User, and built so that the layout does not change: the same panels, the same buttons, and a file alone goes through the code of a scene.
+
+| # | Input | In the original | Status | Proof |
+|---|---|---|---|---|
+| 72 | The list of scenes, behind the scenes | None | new: a group `Files: <type>` for each type of file that has a view of a map, of tiles or of colors, in the word of the map. Where a game has no scenes the first entry reads `-- Select File --` | T |
+| 73 | Choosing a file | None | new: `Loaded: <file> — <type>, W×H cells of N pixels`; history empty, as with a scene. A map of metatiles (cells of 16 pixels) is edited as in a scene. Its link is `#game/region/file/<name>` | T |
+| 74 | Layer button with a file alone | None | new: above the files, a row for each thing the file is drawn with: Tileset (a map of metatiles only), Bitmap, Palette and the row at which its colors begin. Each offers the fitting files of the map, by type. The choice is kept in the browser for this ROM and this file. A chosen file is listed below and can be changed, exported and imported as in a scene | T |
+| 75 | A file with nothing chosen | None | new: the cells show their numbers; with a bitmap and no palette, greys. The status line says what can be chosen | T |
+| 76 | A map whose cells name tiles (cells of 8 pixels): the map | None | new: rows 1 to 21 apply with a tile in place of a metatile: the status line reads `Map (x, y) Tile: $nnn`, a right click takes the tile with its palette row and flips (`Picked tile $nnn`), a click stamps it, a right drag takes a pattern. Resize, nudge, undo, picture as in a scene. The block view is disabled | T |
+| 77 | The same: left panel and properties | None | new: the left panel offers the tiles of the chosen bitmap, 16 in a row, or their numbers. The properties are those of what is stamped next: tile, palette row, flips, priority. A field that the format of the file does not have is disabled | T |
+| 78 | A sheet of tiles, colors | None | new: shown on the map and in their panel, not changed; Import, Export and the picture work. Resize and nudge say `No tilemap loaded` | T |
+| 79 | A ROM whose map has no scenes and no file with a view, or that no map knows | None | new: a sentence on the start screen and a link to the ROM explorer | T |
+
 ## How interactions look
 
 | # | What | In the original | Status | Proof |
@@ -119,8 +134,8 @@ Source lines are of `gaia-mapper/src/`.
 
 | Status | Rows |
 |---|---|
-| same | 43 |
+| same | 44 |
 | fixed in 0.3.2 | 8 |
-| deliberate | 14 |
-| new | 5 |
+| deliberate | 13 |
+| new | 13 |
 | missing | 1 |

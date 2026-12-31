@@ -1,5 +1,15 @@
 # Changes
 
+## 0.4.0 (2026-12-31)
+
+- More games. A game whose map describes no scenes yet opens too: the list offers each of its files that has a view of a map, of tiles or of colors, one at a time, in the same editor. The list of files asks what a file is drawn with (tileset, bitmap, palette and its row) and offers the fitting files of the map; the page remembers the choice for the ROM and the file. Without a choice the cells show their numbers, and with a bitmap alone, greys.
+- A map whose cells name tiles (a screen, a sheet of metatiles, a Mode 7 map) is stamped with tiles: the left panel offers them 16 in a row, the properties are the tile, the palette row and the flips of what is stamped, and a field that the format of the file does not have is disabled. A map of metatiles works as in a scene. Tiles and colors are shown and can be exported and imported.
+- Undo, kept changes, export, import and the check that a file can be written back are those of a scene: a file alone is a scene made of it and of the choices.
+- The same files are offered behind the scenes of a game that has scenes. A link can name a file: `#game/region/file/name`.
+- The scenes are in the groups of the map again, as in gaia-mapper, where the map of a game has groups.
+- A ROM whose map has nothing to edit, or that no map knows, gets a sentence and a link to the ROM explorer.
+- The input test has two more made-up games, one with files only and one with nothing (106 checks).
+
 ## 0.3.2 (2026-12-30)
 
 - Every interaction of gaia-mapper was compared with this editor under the same real input; `docs/parity.md` lists all 71, with the place in the source of the original and how each is proven.

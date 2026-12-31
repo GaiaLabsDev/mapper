@@ -863,3 +863,32 @@
 #editor dialog p {
   line-height: 16px;
 }
+
+/* A file alone: what it is drawn with is chosen in the list of files */
+.asset-choice {
+  gap: 6px;
+}
+
+.asset-choice-label {
+  flex: 0 0 52px;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.asset-choice select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 190px;
+  height: 22px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.asset-choice select[data-role="row"] {
+  flex: 0 0 62px;
+}

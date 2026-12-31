@@ -25,7 +25,7 @@
   <section id="start" class="gl-deep" aria-labelledby="start-title">
     <div class="gl-window game gl-deep">
       <h2 id="start-title">Edit the maps of your own SNES ROM</h2>
-      <p>Open a ROM and edit its scenes: stamp metatiles on the maps, change the metatiles, resize a map, and export the files. This works for the games whose map in GaiaLabs describes its scenes.</p>
+      <p>Open a ROM and edit its scenes: stamp metatiles on the maps, change the metatiles, resize a map, and export the files. Where the map of a game in GaiaLabs does not describe scenes yet, its maps, tiles and colors open one file at a time.</p>
       <p id="message" role="status"></p>
       <p class="gl-actions"><input type="file" id="file" class="file" accept=".sfc,.smc,.fig,.swc,.bin"><label class="gl-button" for="file">Open a ROM</label> <button type="button" class="gl-button quiet" id="back" hidden>Back to the editor</button></p>
       <p class="fine">Or drop a file anywhere on this page. The ROM stays on your device: nothing of it is uploaded.</p>
@@ -121,7 +121,7 @@
       <section id="tileset-picker-panel" class="panel">
         <h3 id="picker-title">Tileset</h3>
         <canvas id="tileset-picker-canvas" tabindex="0" role="application" aria-labelledby="picker-title" aria-describedby="picker-text"></canvas>
-        <p id="picker-text" class="out">The metatiles of the layer that is edited, 8 in a row. A click selects one and one of its four parts. The arrow keys move the selection, and Tab with the arrow keys the part.</p>
+        <p id="picker-text" class="out"></p>
       </section>
     </aside>
 

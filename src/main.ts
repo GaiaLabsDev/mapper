@@ -1,8 +1,8 @@
 // The page: a start screen that opens a ROM, and the editor, which is laid out and behaves as the first Gaia Mapper did.
-// It names no game: which games have scenes, their maps say. Under the editor are the packages of gaia-kit: the scenes
+// It names no game: which games have scenes, and which files can be opened alone, their maps say. Under the editor are the packages of gaia-kit: the scenes
 // of the game's own code, the pictures of @gaialabs/view, and the library that the GaiaLabs tools share.
 import { inspect, Look, openLibrary, rememberRom, type Entry, type Problem } from '@gaialabs/library';
-import { Board, blockCell, encodePng, factsOf, mapOf, paintMemory, paintMetatiles, resized, sourceOf, type Anchor, type Cell as Part, type Picture, type Plane } from '@gaialabs/view';
+import { Board, blockCell, cellOf, encodePng, factsOf, mapOf, paintMemory, paintMetatiles, paintNumbers, resized, scaled, sourceOf, type Anchor, type Cell as Part, type Picture, type Plane } from '@gaialabs/view';
 import type { Load, Scene, TilemapView, View } from '@gaialabs/core';
 import { blendOf, describeBlend, mixed, type Blend } from './mix.ts';
 import { apply, History, nudged, Stroke, tileFor, type Change } from './edit.ts';
@@ -10,13 +10,20 @@ import { openWork, type Kept } from './work.ts';
 import { linkTo, readLink, sceneIds } from './link.ts';
 import { CanvasView } from './stage.ts';
 import { fileName, saveFile, type SaveResult } from './save.ts';
-import type { Scan, SceneFile, SceneFiles } from './types.ts';
+import { asNumbers, cellsPlane, choices, fitting, greys, modeOf, numbered as countMap, repaintCells, rolesOf, sceneOf, type Mode, type Role } from './file-scene.ts';
+import type { Listed, Scan, SceneFile, SceneFiles } from './types.ts';
 
 const TITLE = 'Gaia Mapper';
-/** A cell of a map in pixels, and how many of them a block of a map has across */
-const CELL = 16, BLOCK = 16;
+/** A cell of the shown map in pixels: 16 for a map of metatiles, 8 for one whose cells name tiles. A block of a map has 16 cells across */
+let CELL = 16;
+const BLOCK = 16;
+/** How many metatiles, or tiles, the picker has in a row */
+let PICKER_COLS = 8;
+const PICKER_TEXT = 'The metatiles of the layer that is edited, 8 in a row. A click selects one and one of its four parts. The arrow keys move the selection, and Tab with the arrow keys the part.';
+/** Where a ROM can be looked at that has nothing to edit here */
+const EXPLORE = { href: '../explore/', text: 'Open the ROM explorer' };
 /** Raise it when a scan holds something else than before, so that stored ones are made again */
-const SCAN_FORMAT = 2;
+const SCAN_FORMAT = 3;
 type Layer = 1 | 2;
 interface MapEntry { game: string; region: string; title: string; sha1: string; code: boolean }
 interface MapList { stamp: string; maps: MapEntry[] }
@@ -25,7 +32,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', props: Partial<HTMLElementTagNameMap[K]> = {}) => Object.assign(document.createElement(tag), { textContent: text }, props);
 const hex = (n: number, digits = 2) => `$${n.toString(16).toUpperCase().padStart(digits, '0')}`;
 /** On the start screen */
-const say = (text: string) => { $('message').textContent = text; };
+const say = (text: string, link?: { href: string; text: string }) => { $('message').replaceChildren(text, ...link ? [' ', el('a', link.text, { href: link.href })] : []); };
 /** In the status bar of the editor */
 const info = (text: string) => { $('status-info').textContent = text; };
 const coords = (text: string) => { $('status-coords').textContent = text; };
@@ -42,7 +49,7 @@ class SceneLook extends Look<Scan> {
 
 let maps: Promise<MapList> | undefined;
 const loadMaps = () => maps ??= fetch('maps/index.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() as Promise<MapList>; }).catch(e => { maps = undefined; throw e; });
-const library = openLibrary().catch(() => undefined), work = openWork();
+const library = openLibrary().catch(() => undefined), work = openWork(), drawnWith = choices();
 
 /** The ROM that is open */
 interface Open {
@@ -57,9 +64,16 @@ interface Open {
 }
 let open: Open | undefined;
 type Painted = Plane & { missing: number[] };
-/** The scene that is shown */
+/** The scene that is shown, or the file that is shown as one */
 interface Shown {
-    index: number; scene: Scene; got: SceneFiles; views: Map<number, SceneFile>; board: Board; blend: Blend;
+    /** Of the scene in the list; -1 for a file */
+    index: number; scene: Scene;
+    /** A file alone, and how it is shown */
+    file?: Listed; mode: 'scene' | Mode;
+    /** The cells of the map have no picture: nothing was chosen to draw them with */
+    numbers: boolean;
+    /** What the canvas shows of a file that is no map */
+    still?: Picture; got: SceneFiles; views: Map<number, SceneFile>; board: Board; blend: Blend;
     maps: ({ load: Load; view: TilemapView } | undefined)[];
     planes: [Painted | undefined, Painted | undefined];
     /** The metatiles of each layer, 8 in a row, and how many there are */
@@ -67,7 +81,9 @@ interface Shown {
 }
 let shown: Shown | undefined, turn = 0;
 /** What the editor has selected. The layer that is edited is always one that is shown */
-const state = { layer: 1 as Layer, visible: [true, true] as [boolean, boolean], grid: false, blockView: false, block: 0, part: 0, row: 0, tile: 0, picked: false };
+const state = { layer: 1 as Layer, visible: [true, true] as [boolean, boolean], grid: false, blockView: false, block: 0, part: 0, row: 0, tile: 0, picked: false, flags: 0 };
+/** The cells of the shown map name tiles: what is stamped is a tile with the selected palette row and flips, not a metatile */
+const direct = () => shown?.mode === 'cells';
 
 // What is drawn over the map and the canvases beside it takes its colors from the theme. Those canvases are navy in every
 // theme (class gl-deep on the map's panel), so a color is read there once and is right for all themes.
@@ -96,18 +112,18 @@ async function openBytes(file: Uint8Array<ArrayBuffer>, name: string, handle?: F
     let list: MapList;
     try { list = await loadMaps(); } catch { return say('The list of maps could not be loaded. Check your connection.'); }
     const { rom, info: romInfo } = result, map = list.maps.find(m => m.sha1 === romInfo.sha1);
-    if (!map) return say(`No map of GaiaLabs knows this ROM (SHA-1 ${romInfo.sha1}). It may be another version of a game, or changed.`);
+    if (!map) return say(`No map of GaiaLabs knows this ROM (SHA-1 ${romInfo.sha1}). It may be another version of a game, or changed. Its bytes can be looked at in the ROM explorer.`, EXPLORE);
     rememberRom(map.sha1);
     const shelf = await library;
     await shelf?.add({ sha1: map.sha1, game: map.game, region: map.region, title: map.title, file: name, size: rom.length, ...handle && { handle } }).catch(() => { /* no store: it works without */ });
-    say(`Reading the scenes of ${map.title} … The first time takes some seconds.`);
+    say(`Reading the map of ${map.title} … The first time takes some seconds.`);
     const look = new SceneLook(() => ({ game: map.game, region: map.region, stamp: list.stamp, code: map.code, mapped: true, rom: rom.slice() }), `mapper ${SCAN_FORMAT} ${map.sha1} ${list.stamp}`);
     let scan: Scan;
-    try { scan = await look.scan(); } catch (e) { look.close(); return say(`The scenes could not be read: ${(e as Error).message}`); }
-    if (scan.format !== scan.reads || !scan.scenes.length) {
+    try { scan = await look.scan(); } catch (e) { look.close(); return say(`The map could not be read: ${(e as Error).message}`); }
+    const files = scan.files ?? [], unread = scan.format !== undefined && scan.format !== scan.reads;
+    if (!scan.scenes.length && !files.length) {
         look.close();
-        return say(scan.format === undefined ? `The map of ${map.title} does not describe its scenes yet, so there is nothing to edit here. Its files can be looked at one at a time in the ROM explorer.`
-            : scan.format !== scan.reads ? `The map of ${map.title} describes its scenes in a form that this page does not read yet (format ${scan.format}).` : `The map of ${map.title} has no scenes.`);
+        return say(`${unread ? `The map of ${map.title} describes its scenes in a form that this page does not read yet (format ${scan.format}), and` : `The map of ${map.title} does not describe scenes yet, and`} none of its files has a view of a map, of tiles or of colors: there is nothing to edit here. The ROM can be looked at in the ROM explorer.`, EXPLORE);
     }
     open?.look.close();
     const kept = await work.list(map.sha1).catch(() => [] as Kept[]);
@@ -119,9 +135,9 @@ async function openBytes(file: Uint8Array<ArrayBuffer>, name: string, handle?: F
     const copy = (await shelf?.list().catch(() => []))?.find(e => e.sha1 === map.sha1)?.copy;
     $('rom-keep').hidden = !shelf?.canCopy || !!copy; $('rom-kept').textContent = copy ? 'A copy of this ROM is kept in this browser.' : '';
     edit(true);
-    info(`Loaded ${map.title}${kept.length ? ` \u2014 ${kept.length} changed file(s) kept in this browser` : ''}`);
-    const wanted = readLink(location.hash), at = wanted?.game === map.game && wanted.region === map.region && wanted.scene ? open.ids.indexOf(wanted.scene) : -1;
-    if (at >= 0) select(at); else document.title = `${map.title} | ${TITLE}`;
+    info(`Loaded ${map.title}${scan.scenes.length ? '' : unread ? ` \u2014 its scenes are in a form that this page does not read yet (format ${scan.format}): ${files.length} file(s) can be opened one at a time` : ` \u2014 its map does not describe scenes yet: ${files.length} file(s) can be opened one at a time`}${kept.length ? ` \u2014 ${kept.length} changed file(s) kept in this browser` : ''}`);
+    const wanted = readLink(location.hash), mine = wanted?.game === map.game && wanted.region === map.region ? wanted : undefined, at = mine?.scene ? open.ids.indexOf(mine.scene) : -1, one = mine?.file ? files.find(f => f.name === mine.file) : undefined;
+    if (at >= 0) select(at); else if (one) selectFile(one); else document.title = `${map.title} | ${TITLE}`;
 }
 async function openFile(file: File, handle?: FileSystemFileHandle) {
     try { await openBytes(new Uint8Array(await file.arrayBuffer()), file.name, handle); } catch (e) { say(`The file could not be opened: ${(e as Error).message}`); }
@@ -160,9 +176,37 @@ const sceneLabel = (name: string) => { const m = numbered(name); return m ? `#${
 /** "South Cape (ID 1)", for the status bar */
 const sceneWords = (name: string) => { const m = numbered(name); return m ? `${m[2] ?? `Scene ${m[1]}`} (ID ${parseInt(m[1], 16)})` : name; };
 const sceneTitle = (name: string) => numbered(name)?.[2] ?? name;
+/** "South Cape" for south_cape: the name of a group of the map, as the first Gaia Mapper wrote it */
+const groupWords = (name: string) => name.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+/** The value of a file in the list of scenes */
+const FILE = 'file:';
+/**
+ * The scenes, in the groups of the map where it has some, as the first Gaia Mapper listed them: a group begins with its
+ * lowest scene number, and the groups follow by that number. Scenes that the map puts in no group come after them, and
+ * behind those the files that can be opened alone, a group for each type in the game's own word.
+ */
 function fillScenes() {
-    const select = $<HTMLSelectElement>('scene-selector');
-    select.replaceChildren(el('option', '-- Select Scene --', { value: '' }), ...(open?.scan.scenes ?? []).map((s, i) => el('option', sceneLabel(s.name), { value: String(i) })));
+    const select = $<HTMLSelectElement>('scene-selector'), scenes = open?.scan.scenes ?? [], files = open?.scan.files ?? [], groups = open?.scan.groups, nodes: HTMLElement[] = [];
+    const grouped = new Map<string, { first: number; options: [number, HTMLOptionElement][] }>(), loose: HTMLOptionElement[] = [];
+    scenes.forEach((s, i) => {
+        const m = numbered(s.name), number = m ? parseInt(m[1], 16) : -1, group = groups?.[number], option = el('option', sceneLabel(s.name), { value: String(i) });
+        if (!group) return void loose.push(option);
+        const held = grouped.get(group) ?? { first: number, options: [] };
+        held.first = Math.min(held.first, number); held.options.push([number, option]); grouped.set(group, held);
+    });
+    for (const [name, held] of [...grouped].sort(([, a], [, b]) => a.first - b.first)) {
+        const into = el('optgroup', '', { label: groupWords(name) });
+        // A scene and its variants stay together, in the order of the scan
+        into.append(...held.options.sort(([a], [b]) => a - b).map(([, option]) => option));
+        nodes.push(into);
+    }
+    nodes.push(...loose);
+    const types = new Map<string, HTMLOptGroupElement>();
+    for (const f of files) {
+        if (!types.has(f.type)) { const made = el('optgroup', '', { label: `Files: ${f.type}` }); types.set(f.type, made); nodes.push(made); }
+        types.get(f.type)!.append(el('option', f.name, { value: FILE + f.name }));
+    }
+    select.replaceChildren(el('option', scenes.length ? '-- Select Scene --' : '-- Select File --', { value: '' }), ...nodes);
     select.disabled = !open;
 }
 /** Steps of the history become part of what the files are: the history is for one scene, as it was */
@@ -172,25 +216,48 @@ function settle() {
     open.history.clear(); updateUndoRedo();
 }
 function clearScene() {
-    state.layer = 1; state.visible = [true, true]; state.block = state.part = state.row = state.tile = 0; state.picked = false;
+    CELL = 16; PICKER_COLS = 8;
+    state.layer = 1; state.visible = [true, true]; state.block = state.part = state.row = state.tile = state.flags = 0; state.picked = false;
     setPatternMode(false); updateLayerButton(); updatePatternUI();
     view.show(undefined, true); $<HTMLButtonElement>('btn-export-image').disabled = true;
     for (const id of ['tileset-picker-canvas', 'gfx-canvas', 'palette-canvas']) { const canvas = $<HTMLCanvasElement>(id); canvas.width = canvas.height = 0; canvas.style.width = canvas.style.height = ''; }
     updateProps(); coords('--');
 }
 
-async function select(index: number) {
-    if (!open || !open.scan.scenes[index]) return;
-    const mine = ++turn, { look, scan, ids, map } = open, scene = scan.scenes[index], editor = $('editor');
+const select = async (index: number) => { const scene = open?.scan.scenes[index]; if (open && scene) await show({ index, scene, id: open.ids[index] }); };
+/** A file alone: the scene that the file and the visitor's choices for it make */
+async function selectFile(file: Listed) {
+    if (!open) return;
+    const scene = sceneOf(file, drawnWith.get(open.map.sha1, file.name), open.scan.files ?? []);
+    await show({ index: -1, scene, file, id: `file ${file.name} ${scene.loads.map(l => `${l.kind} ${l.file} ${l.dest}`).join(', ')}` });
+}
+/** The board of a scene. A file alone has greys where no palette of the visitor's choice reaches */
+function boardOf(scene: Scene, views: Map<number, SceneFile>, file?: Listed): Board {
+    // How a game splits the tile numbers of its metatiles holds for a file too, where it is one that scenes load as metatiles
+    const split = !file || modeOf(file) === 'blocks' || open?.scan.scenes.some(s => s.loads.some(l => l.kind === 'blocks' && l.file === file.at)) ? open?.scan.metatile : undefined;
+    const board = new Board(scene, views, split);
+    if (file) { const tiles = scene.loads.map(l => l.kind === 'tiles' ? views.get(l.file)?.view : undefined).find(v => v?.format === 'indexed-image'); greys(board, tiles?.format === 'indexed-image' ? tiles.bpp : 4); }
+    return board;
+}
+/** What the status bar says of a file that was opened alone */
+function fileWords(file: Listed, s: Shown): string {
+    const map = s.maps[0]?.view, roles = rolesOf(file).filter(role => !s.scene.loads.some(l => l.kind === role && l.file !== file.at));
+    return `${file.name} \u2014 ${file.type}${map ? `, ${map.width}\u00d7${map.height} cells of ${CELL} pixels` : ''}`
+        + (s.mode === 'tiles' || s.mode === 'colors' ? '; shown here, not changed' : '')
+        + (s.numbers ? '; drawn as numbers' : '') + (roles.length ? ` \u2014 choose a ${roles.map(r => ROLE_WORDS[r].toLowerCase()).join(', a ')} to draw it with in the Layer list` : '');
+}
+async function show({ index, scene, file, id }: { index: number; scene: Scene; file?: Listed; id: string }) {
+    if (!open) return;
+    const mine = ++turn, { look, map } = open, editor = $('editor'), title = file ? file.name : sceneTitle(scene.name), again = !!file && shown?.file?.at === file.at;
     editor.setAttribute('aria-busy', 'true');
-    info(`Loading ${sceneTitle(scene.name)}...`);
-    const link = linkTo({ game: map.game, region: map.region, scene: ids[index] });
+    info(`Loading ${title}...`);
+    const link = linkTo({ game: map.game, region: map.region, ...file ? { file: file.name } : { scene: id } });
     if (location.hash !== link) history.replaceState(null, '', link);
-    document.title = `${sceneLabel(scene.name)} | ${map.title} | ${TITLE}`;
-    $<HTMLSelectElement>('scene-selector').value = String(index);
-    (await library)?.visit(map.sha1, ids[index]).catch(() => { /* no store */ });
+    document.title = `${file ? file.name : sceneLabel(scene.name)} | ${map.title} | ${TITLE}`;
+    $<HTMLSelectElement>('scene-selector').value = file ? FILE + file.name : String(index);
+    (await library)?.visit(map.sha1, file ? `file/${file.name}` : id).catch(() => { /* no store */ });
     let got: SceneFiles;
-    try { got = await look.files(scene, ids[index]); } catch (e) { if (mine === turn) { editor.setAttribute('aria-busy', 'false'); info(`Failed to load ${sceneTitle(scene.name)}: ${(e as Error).message}`); } return; }
+    try { got = await look.files(scene, id); } catch (e) { if (mine === turn) { editor.setAttribute('aria-busy', 'false'); info(`Failed to load ${title}: ${(e as Error).message}`); } return; }
     if (mine !== turn || open?.look !== look) return;
     settle();
     // A file that another scene has shown already is the same file here, with its changes
@@ -203,43 +270,73 @@ async function select(index: number) {
         }
         views.set(at, open.pool.get(at)!);
     }
-    // What is selected stays from scene to scene: the metatile and its part, the tile and the palette row
+    // What is selected stays from scene to scene: the metatile and its part, the tile and the palette row.
+    // Not where the next map is made of other things: a metatile is no tile
+    const mode = file ? modeOf(file) : 'scene';
+    if ((mode === 'cells') !== (shown?.mode === 'cells')) { state.block = state.part = state.tile = state.flags = 0; state.picked = false; }
+    CELL = mode === 'cells' ? 8 : 16; PICKER_COLS = mode === 'cells' ? 16 : 8;
     state.layer = 1; state.visible = [true, true];
     setPatternMode(false);
-    shown = { index, scene, got, views, board: new Board(scene, views, scan.metatile), blend: blendOf(scene.display), maps: [], planes: [undefined, undefined], sheets: [], counts: [] };
+    shown = { index, scene, file, mode, numbers: !!file && asNumbers(file, scene), got, views, board: boardOf(scene, views, file), blend: blendOf(scene.display), maps: [], planes: [undefined, undefined], sheets: [], counts: [] };
     rebuild();
     // A scene with a map for layer 2 only
     if (!layerAvailable(1) && layerAvailable(2)) state.layer = 2;
     updateLayerButton(); updatePatternUI();
-    refreshAll(true);
+    refreshAll(!again);
     editor.setAttribute('aria-busy', 'false');
+    if ($('asset-dropdown').classList.contains('open')) buildAssets();
     const missing = new Set(shown.planes.flatMap(p => p?.missing ?? []));
-    info(`Loaded: ${sceneWords(scene.name)} \u2014 ${describeBlend(shown.blend, [layerAvailable(1), layerAvailable(2)])}`
+    info(`Loaded: ${file ? fileWords(file, shown) : `${sceneWords(scene.name)} \u2014 ${describeBlend(shown.blend, [layerAvailable(1), layerAvailable(2)])}`}`
         + (got.skipped.length ? `; ${got.skipped.length} asset(s) not shown` : '') + (missing.size ? `; ${missing.size} tile(s) not loaded` : '') + (back.length ? ` \u2014 your changes to ${back.join(', ')} are back` : ''));
 }
 /** Paints the maps and the metatiles of the scene again from its files */
 function rebuild(board = false) {
     if (!shown || !open) return;
     const { scene, views } = shown;
-    if (board) shown.board = new Board(scene, views, open.scan.metatile);
-    shown.maps = [mapOf(scene, views, 1), mapOf(scene, views, 2)];
+    if (board) shown.board = boardOf(scene, views, shown.file);
+    // A map whose cells name tiles is no map of the contract, whose maps are made of metatiles: it is shown by this page
+    const own = shown.mode === 'cells' ? scene.loads.find(l => l.kind === 'map') : undefined, cells = own && views.get(own.file)?.view;
+    shown.maps = shown.mode === 'cells' ? [own && cells?.format === 'tilemap' ? { load: own, view: cells } : undefined, undefined] : [mapOf(scene, views, 1), mapOf(scene, views, 2)];
     repaintPlanes();
 }
 function repaintPlanes() {
     if (!shown) return;
     const { board, maps, scene } = shown;
-    shown.planes = [planeOf(board, maps[0]?.view, 1, scene.display.forced?.[0]), planeOf(board, maps[1]?.view, 2, scene.display.forced?.[1])];
-    for (const layer of [1, 2]) {
+    shown.planes = shown.numbers ? [undefined, undefined]
+        : shown.mode === 'cells' ? [maps[0] && { ...cellsPlane(board, maps[0].view), missing: [...board.missing] }, undefined]
+        : [planeOf(board, maps[0]?.view, 1, scene.display.forced?.[0]), planeOf(board, maps[1]?.view, 2, scene.display.forced?.[1])];
+    repaintSheets();
+}
+/** What the picker offers: the metatiles of each layer; the tiles for a map whose cells name tiles; numbers where they have no picture */
+function repaintSheets() {
+    if (!shown) return;
+    const { board, maps, mode } = shown, map = maps[0]?.view;
+    shown.still = mode === 'tiles' ? scaled(paintMemory(board, state.row, false, 16).picture, 2) : mode === 'colors' ? colorsPicture(board) : undefined;
+    shown.sheets = []; shown.counts = [];
+    if (mode === 'tiles' || mode === 'colors' || (shown.file && !map)) return;
+    if (shown.numbers && map) {
+        const count = Math.ceil((Math.max(255, ...map.tiles.subarray(0, map.count)) + 1) / PICKER_COLS) * PICKER_COLS;
+        shown.counts[0] = count; shown.sheets[0] = canvasOf(paintNumbers(countMap(count, PICKER_COLS), CELL));
+    } else if (mode === 'cells') {
+        const { picture, count } = paintMemory(board, state.row, false, PICKER_COLS);
+        shown.counts[0] = count; shown.sheets[0] = count ? canvasOf(picture) : undefined;
+    } else for (const layer of [1, 2]) {
         const { picture, count } = paintMetatiles(board, layer, 8);
         shown.counts[layer - 1] = count; shown.sheets[layer - 1] = count && picture.width && picture.height ? canvasOf(picture) : undefined;
     }
+}
+/** The 256 colors of a board, 16 in a row, as large as a metatile each; a color that nothing fills stays empty */
+function colorsPicture(board: Board): Picture {
+    const size = 16, picture = { width: 16 * size, height: 16 * size, data: new Uint8ClampedArray(16 * size * 16 * size * 4) };
+    for (let c = 0; c < 256; c++) if (board.filled[c]) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) picture.data.set([board.rgb[c * 3], board.rgb[c * 3 + 1], board.rgb[c * 3 + 2], 255], ((Math.floor(c / 16) * size + y) * picture.width + c % 16 * size + x) * 4);
+    return picture;
 }
 
 // ---- Layers ----
 // Both layers are drawn mixed on one canvas, but a change only ever touches the layer that is edited, whose metatiles
 // fill the picker. That layer is always shown, and one layer always is.
 const OTHER: Record<Layer, Layer> = { 1: 2, 2: 1 };
-const layerAvailable = (layer: Layer) => !!shown?.planes[layer - 1];
+const layerAvailable = (layer: Layer) => !!shown?.maps[layer - 1];
 const layerShown = (layer: Layer) => layerAvailable(layer) && state.visible[layer - 1];
 const activeMap = () => shown?.maps[state.layer - 1];
 function updateLayerButton() {
@@ -303,7 +400,15 @@ function describeLayerFit(): string | undefined {
     const repeats = mw < aw || mh < ah, cropped = mw > aw || mh > ah;
     return `Layer ${state.layer} (${mw}\u00d7${mh}) ${repeats && cropped ? 'repeats and is cropped to' : repeats ? 'repeats across' : 'is cropped to'} the ${aw}\u00d7${ah} layer 1 area; ${repeats ? 'edits show at every repeat' : 'hide layer 1 to edit the rest'}`;
 }
-const mixedNow = (part?: { left: number; top: number; width: number; height: number }) => shown && mixed(shown.planes, [layerShown(1), layerShown(2)], shown.scene.display, shown.board.words, part);
+function mixedNow(part?: { left: number; top: number; width: number; height: number }): Picture | undefined {
+    if (!shown) return;
+    if (shown.still) return part ? undefined : shown.still;
+    if (!shown.numbers) return mixed(shown.planes, [layerShown(1), layerShown(2)], shown.scene.display, shown.board.words, part);
+    const map = shown.maps[0]?.view;
+    if (!map) return;
+    // One cell is asked for when it changed
+    return part ? paintNumbers({ ...map, width: 1, height: 1, count: 1, tiles: Uint16Array.of(map.tiles[part.top / CELL * map.width + part.left / CELL]) }, CELL) : paintNumbers(map, CELL);
+}
 function showComposite(fit: boolean) {
     const picture = mixedNow();
     // The marked cell belongs to the picture as it was: another size, and it is gone
@@ -313,7 +418,12 @@ function showComposite(fit: boolean) {
 }
 
 /** A region of metatiles to stamp */
-interface Pattern { width: number; height: number; tiles: number[]; sourceX: number; sourceY: number }
+interface Pattern { width: number; height: number; tiles: number[]; sourceX: number; sourceY: number; /** The whole cells, where they name tiles and were taken from the map */ more?: Part[] }
+/** What a cell can take of what is stamped: a format without palette rows or flips has none */
+const fit = (view: TilemapView, cell: Partial<Part>): Partial<Part> => ({ ...cell.tile !== undefined && { tile: cell.tile }, ...view.palettes && cell.palette !== undefined && { palette: cell.palette }, ...view.flags && cell.flags !== undefined && { flags: cell.flags } });
+/** What a click stamps: the selected metatile, or the selected tile with the selected palette row and flips */
+const brush = (): Partial<Part> => direct() ? { tile: state.block, palette: state.row, flags: state.flags } : { tile: state.block };
+const pickedWords = (block: number, part: number) => direct() ? `Picked tile ${hex(block, 3)}` : `Picked metatile ${block} quad ${part}`;
 const pat = { mode: false, data: undefined as Pattern | undefined, selecting: false, sx: -1, sy: -1, ex: -1, ey: -1, stamping: false, ax: -1, ay: -1, tx: -1, ty: -1 };
 const paint = { on: false, ax: -1, ay: -1, ex: -1, ey: -1, dragged: false };
 const hover = { x: -1, y: -1 };
@@ -335,9 +445,9 @@ function finalizePatternSelection() {
     const w = x2 - x1 + 1, h = y2 - y1 + 1;
     pat.selecting = false;
     if (w <= 1 && h <= 1) return;
-    const tiles: number[] = [];
-    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const cell = toLayerCell(x, y); tiles.push(cell ? valueAt(cell.x, cell.y) : 0); }
-    pat.data = { width: w, height: h, tiles, sourceX: x1, sourceY: y1 };
+    const tiles: number[] = [], map = activeMap()!.view, more: Part[] = [];
+    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const cell = toLayerCell(x, y); tiles.push(cell ? valueAt(cell.x, cell.y) : 0); more.push(cell ? cellOf(map, cell.y * map.width + cell.x) : { tile: 0, palette: 0, flags: 0 }); }
+    pat.data = { width: w, height: h, tiles, sourceX: x1, sourceY: y1, ...direct() && { more } };
     info(`Pattern selected: ${w}\u00d7${h} tiles`);
 }
 const baseCursor = () => pat.mode && pat.data ? 'copy' : 'crosshair';
@@ -356,7 +466,8 @@ function onHover(px: number, py: number) {
     if (!cell) { hover.x = hover.y = -1; return; }
     hover.x = x; hover.y = y;
     const wrapped = cell.x !== x || cell.y !== y ? ` (wrapped from ${x}, ${y})` : '';
-    coords(`Map (${cell.x}, ${cell.y})${wrapped} Block (${Math.floor(cell.x / BLOCK)}, ${Math.floor(cell.y / BLOCK)}) Cell (${cell.x % BLOCK}, ${cell.y % BLOCK}) Tile: ${valueAt(cell.x, cell.y)}`);
+    coords(direct() ? `Map (${cell.x}, ${cell.y})${wrapped} Tile: ${hex(valueAt(cell.x, cell.y), 3)}`
+        : `Map (${cell.x}, ${cell.y})${wrapped} Block (${Math.floor(cell.x / BLOCK)}, ${Math.floor(cell.y / BLOCK)}) Cell (${cell.x % BLOCK}, ${cell.y % BLOCK}) Tile: ${valueAt(cell.x, cell.y)}`);
 }
 function onClick(px: number, py: number, button: number) {
     if (!activeMap() || !shown) return;
@@ -378,33 +489,38 @@ function onClick(px: number, py: number, button: number) {
     } else if (button === 2) {
         const block = valueAt(cell.x, cell.y), part = (py % CELL >= CELL / 2 ? 2 : 0) | (px % CELL >= CELL / 2 ? 1 : 0);
         if (pat.mode) { setPatternMode(false); updatePatternUI(); info('Pattern mode OFF'); }
+        // A cell that names a tile is taken whole: its palette row and its flips are stamped with the tile
+        if (direct()) { const map = activeMap()!.view, got = cellOf(map, cell.y * map.width + cell.x); state.row = got.palette; state.flags = got.flags; }
         selected(block, part);
-        info(`Picked metatile ${block} quad ${part}`);
+        info(pickedWords(block, part));
     }
 }
 /** Writes a value into every cell of a rectangle of the canvas, on the edited layer: one step. Where a smaller layer repeats, the last cell wins */
-function writeRegion(x1: number, y1: number, x2: number, y2: number, value: (x: number, y: number) => number) {
+function writeRegion(x1: number, y1: number, x2: number, y2: number, value: (x: number, y: number) => Partial<Part>) {
     const map = activeMap();
     if (!open || !map || !changeable(map.load.file)) return;
     const made = new Stroke(map.load.file, '');
-    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const cell = toLayerCell(x, y); if (cell) made.set(map.view, cell.y * map.view.width + cell.x, { tile: value(x, y) }); }
+    for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) { const cell = toLayerCell(x, y); if (cell) made.set(map.view, cell.y * map.view.width + cell.x, fit(map.view, value(x, y))); }
     const change = made.change;
     if (change?.kind === 'cells') commit({ ...change, what: `Stamp ${change.cells.length} tile(s) on layer ${state.layer}` });
 }
 const stampRegion = () => { const a = area(); return pat.stamping && pat.data && a && pat.ax >= 0 && pat.tx >= 0 ? { x1: Math.max(0, Math.min(pat.ax, pat.tx)), y1: Math.max(0, Math.min(pat.ay, pat.ty)), x2: Math.min(a.w - 1, Math.max(pat.ax + pat.data.width - 1, pat.tx)), y2: Math.min(a.h - 1, Math.max(pat.ay + pat.data.height - 1, pat.ty)) } : undefined; };
 const paintRegion = () => { const a = area(); return paint.on && a ? { x1: Math.max(0, Math.min(paint.ax, paint.ex)), y1: Math.max(0, Math.min(paint.ay, paint.ey)), x2: Math.min(a.w - 1, Math.max(paint.ax, paint.ex)), y2: Math.min(a.h - 1, Math.max(paint.ay, paint.ey)) } : undefined; };
-const patternAt = (p: Pattern, ax: number, ay: number, x: number, y: number) => p.tiles[((y - ay) % p.height + p.height) % p.height * p.width + ((x - ax) % p.width + p.width) % p.width];
+const patternIndex = (p: Pattern, ax: number, ay: number, x: number, y: number) => ((y - ay) % p.height + p.height) % p.height * p.width + ((x - ax) % p.width + p.width) % p.width;
+const patternAt = (p: Pattern, ax: number, ay: number, x: number, y: number) => p.tiles[patternIndex(p, ax, ay, x, y)];
+/** The cell that a pattern stamps at a place: taken from the map it is the cell as it was there */
+const patternCell = (p: Pattern, ax: number, ay: number, x: number, y: number): Partial<Part> => p.more?.[patternIndex(p, ax, ay, x, y)] ?? { ...brush(), tile: patternAt(p, ax, ay, x, y) };
 /** The left button is let go: what was dragged is done */
 function onDragEnd() {
     if (pat.selecting) { finalizePatternSelection(); updatePatternUI(); return view.redraw(); }
     if (pat.stamping) {
         const region = stampRegion(), p = pat.data, ax = pat.ax, ay = pat.ay;
         pat.stamping = false; pat.tx = pat.ty = -1;
-        if (region && p) writeRegion(region.x1, region.y1, region.x2, region.y2, (x, y) => patternAt(p, ax, ay, x, y));
+        if (region && p) writeRegion(region.x1, region.y1, region.x2, region.y2, (x, y) => patternCell(p, ax, ay, x, y));
     } else if (paint.on) {
-        const region = paintRegion(), block = state.block;
+        const region = paintRegion(), cell = brush();
         paint.on = paint.dragged = false; paint.ex = paint.ey = -1;
-        if (region) writeRegion(region.x1, region.y1, region.x2, region.y2, () => block);
+        if (region) writeRegion(region.x1, region.y1, region.x2, region.y2, () => cell);
     }
     updatePatternUI(); view.redraw();
 }
@@ -413,7 +529,7 @@ function onDragEnd() {
 function drawPreview(ink: CanvasRenderingContext2D, block: number, x: number, y: number) {
     const sheet = shown?.sheets[state.layer - 1], cell = toLayerCell(x, y);
     if (!sheet || !cell) return;
-    eachCanvasCell(state.layer, cell.x, cell.y, (cx, cy) => ink.drawImage(sheet, block % 8 * CELL, Math.floor(block / 8) * CELL, CELL, CELL, cx * CELL, cy * CELL, CELL, CELL));
+    eachCanvasCell(state.layer, cell.x, cell.y, (cx, cy) => ink.drawImage(sheet, block % PICKER_COLS * CELL, Math.floor(block / PICKER_COLS) * CELL, CELL, CELL, cx * CELL, cy * CELL, CELL, CELL));
 }
 function drawOverlay(ink: CanvasRenderingContext2D, zoom: number) {
     const map = activeMap(), a = area();
@@ -507,7 +623,6 @@ $('main-canvas').addEventListener('keydown', e => {
 });
 
 // ---- The metatiles of the edited layer ----
-const PICKER_COLS = 8;
 const pick = { dragging: false, c1: -1, r1: -1, c2: -1, r2: -1 };
 /** Which parts of each metatile carry the first mark of the game: bit 0 top left to bit 3 bottom right */
 function blockFlags(): number[] {
@@ -529,7 +644,9 @@ function gridLines(ink: CanvasRenderingContext2D, w: number, h: number, size: nu
 }
 function refreshPicker() {
     const canvas = $<HTMLCanvasElement>('tileset-picker-canvas'), sheet = shown?.sheets[state.layer - 1];
-    if (!sheet) return;
+    $('picker-text').textContent = direct() ? `The tiles that the map can show, ${PICKER_COLS} in a row. A click selects one to stamp. The arrow keys move the selection.` : PICKER_TEXT;
+    // Nothing to pick from: a sheet of tiles or colors is shown, or a scene without metatiles
+    if (!sheet) { if (shown) { canvas.width = canvas.height = 0; canvas.style.width = canvas.style.height = ''; } return; }
     const rows = sheet.height / CELL, { ink, w, h } = fitPanel(canvas, sheet.width, sheet.height), size = w / PICKER_COLS, half = size / 2;
     ink.drawImage(sheet, 0, 0, w, h);
     if (state.blockView) {
@@ -548,7 +665,7 @@ function refreshPicker() {
     if (!patternSource) {
         const x = state.block % PICKER_COLS * size, y = Math.floor(state.block / PICKER_COLS) * size;
         ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(x + 1, y + 1, size - 2, size - 2);
-        ink.strokeStyle = tone('gold'); ink.lineWidth = 1.5; ink.strokeRect(x + (state.part & 1) * half + 1, y + (state.part >> 1 & 1) * half + 1, half - 2, half - 2);
+        ink.strokeStyle = direct() ? 'transparent' : tone('gold'); ink.lineWidth = 1.5; ink.strokeRect(x + (state.part & 1) * half + 1, y + (state.part >> 1 & 1) * half + 1, half - 2, half - 2);
     }
     const region = (r: { c1: number; r1: number; c2: number; r2: number }, fill: string, line: string) => {
         ink.fillStyle = fill; ink.fillRect(r.c1 * size, r.r1 * size, (r.c2 - r.c1 + 1) * size, (r.r2 - r.r1 + 1) * size);
@@ -567,7 +684,7 @@ function refreshPicker() {
     const take = (clientX: number, clientY: number) => {
         const { block, part } = at(clientX, clientY);
         if (!shown || block >= (shown.counts[state.layer - 1] ?? 0)) return;
-        selected(block, part); info(`Picked metatile ${block} quad ${part}`);
+        selected(block, part); info(pickedWords(block, state.part));
     };
     /** Ends a press of the right button that is under way; set while there is one */
     let rightUp: ((clientX: number, clientY: number) => void) | undefined;
@@ -602,7 +719,7 @@ function refreshPicker() {
                 for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) tiles.push(r * PICKER_COLS + c);
                 setExternalPattern(tiles, w, h); patternSource = { c1, r1, c2, r2 };
                 updatePatternUI(); view.redraw();
-                info(`Pattern selected from tileset: ${w}\u00d7${h} metatiles`);
+                info(`Pattern selected from tileset: ${w}\u00d7${h} ${direct() ? 'tiles' : 'metatiles'}`);
             };
             addEventListener('mousemove', move); addEventListener('mouseup', up);
         }
@@ -611,15 +728,15 @@ function refreshPicker() {
     canvas.addEventListener('keydown', e => {
         const count = shown?.counts[state.layer - 1] ?? 0, step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -PICKER_COLS, ArrowDown: PICKER_COLS } as Record<string, number>)[e.key];
         if (!count || e.ctrlKey || e.altKey || e.metaKey) return;
-        if (step) { const to = state.block + step; if (to >= 0 && to < count) { selected(to, state.part); info(`Picked metatile ${to} quad ${state.part}`); } }
-        else if (/^[1-4]$/.test(e.key)) { selected(state.block, Number(e.key) - 1); info(`Picked metatile ${state.block} quad ${state.part}`); }
+        if (step) { const to = state.block + step; if (to >= 0 && to < count) { selected(to, state.part); info(pickedWords(to, state.part)); } }
+        else if (/^[1-4]$/.test(e.key) && !direct()) { selected(state.block, Number(e.key) - 1); info(pickedWords(state.block, state.part)); }
         else return;
         e.preventDefault();
     });
 }
 /** Another metatile, or another part of it, is the selected one */
 function selected(block: number, part: number) {
-    state.block = block; state.part = part; state.picked = true;
+    state.block = block; state.part = direct() ? 0 : part; state.picked = true;
     if (pat.mode) { setPatternMode(false); updatePatternUI(); }
     updateProps(); syncGfxAndPalette();
     refreshPicker(); refreshGfx(); refreshPalette(); view.redraw();
@@ -639,6 +756,7 @@ function reach() {
 }
 /** The tile and the palette row of the selected part become the selected ones of the side panels */
 function syncGfxAndPalette() {
+    if (direct()) { state.tile = state.block; return; }
     const now = partNow();
     if (!now) return;
     state.tile = now.facts.shown - reach().page; state.row = now.facts.row;
@@ -660,6 +778,7 @@ function buildMarks() {
 }
 const markBoxes = () => [...$('prop-marks').querySelectorAll('input')];
 function updateProps() {
+    if (direct()) return brushProps();
     const now = partNow(), boxes = [$<HTMLInputElement>('prop-hflip'), $<HTMLInputElement>('prop-vflip'), $<HTMLInputElement>('prop-priority'), ...markBoxes(), $<HTMLInputElement>('prop-tile'), $<HTMLSelectElement>('prop-row')];
     const file = now && shown?.views.get(now.load.file);
     for (const box of boxes) box.disabled = !now || file?.save !== true;
@@ -669,6 +788,15 @@ function updateProps() {
     $<HTMLInputElement>('prop-hflip').checked = now.facts.flipX; $<HTMLInputElement>('prop-vflip').checked = now.facts.flipY; $<HTMLInputElement>('prop-priority').checked = now.facts.priority;
     for (const box of markBoxes()) box.checked = !!(now.cell.tile & Number(box.value));
     $<HTMLInputElement>('prop-tile').value = String(now.facts.tile); $<HTMLInputElement>('prop-tile').max = String(open?.scan.metatile?.tile ?? 0x3FF); $<HTMLSelectElement>('prop-row').value = String(now.facts.row);
+}
+/** Where the cells of the map name tiles, the properties are those of what is stamped: the format of the map says which there are */
+function brushProps() {
+    const map = activeMap(), can = !!map && shown?.views.get(map.load.file)?.save === true, flips = can && !!map.view.flags, rows = can && !!map.view.palettes;
+    for (const [id, bit] of [['prop-hflip', 1], ['prop-vflip', 2], ['prop-priority', 4]] as const) { const box = $<HTMLInputElement>(id); box.disabled = !flips; box.checked = flips && !!(state.flags & bit); }
+    for (const box of markBoxes()) { box.disabled = true; box.checked = false; }
+    $<HTMLInputElement>('prop-tile').disabled = !can; $<HTMLSelectElement>('prop-row').disabled = !rows;
+    $('prop-tile-index').textContent = state.picked ? hex(state.block, 3) : '--'; $('prop-palette-index').textContent = state.picked && rows ? String(state.row) : '--';
+    $<HTMLInputElement>('prop-tile').value = String(state.block); $<HTMLInputElement>('prop-tile').max = String(0xFFFF); $<HTMLSelectElement>('prop-row').value = String(state.row);
 }
 /** One step on the selected part of the metatile. @returns whether something changed */
 function changePart(cell: (now: Part) => Partial<Part> | undefined): boolean {
@@ -682,6 +810,7 @@ function changePart(cell: (now: Part) => Partial<Part> | undefined): boolean {
     return true;
 }
 function onPropChange() {
+    if (direct()) { state.flags = ($<HTMLInputElement>('prop-hflip').checked ? 1 : 0) | ($<HTMLInputElement>('prop-vflip').checked ? 2 : 0) | ($<HTMLInputElement>('prop-priority').checked ? 4 : 0); return view.redraw(); }
     changePart(now => {
         let tile = now.tile;
         for (const box of markBoxes()) tile = box.checked ? tile | Number(box.value) : tile & ~Number(box.value);
@@ -692,8 +821,9 @@ for (const id of ['prop-hflip', 'prop-vflip', 'prop-priority']) $(id).addEventLi
 $<HTMLSelectElement>('prop-row').replaceChildren(...Array.from({ length: 8 }, (_, r) => el('option', String(r), { value: String(r) })));
 $('prop-row').addEventListener('change', () => selectPalette(Number($<HTMLSelectElement>('prop-row').value)));
 $('prop-tile').addEventListener('change', () => {
-    const n = Number($<HTMLInputElement>('prop-tile').value), mask = open?.scan.metatile?.tile ?? 0xFFFF;
+    const n = Number($<HTMLInputElement>('prop-tile').value), mask = direct() ? 0xFFFF : open?.scan.metatile?.tile ?? 0xFFFF;
     if (!Number.isInteger(n) || n < 0 || n > mask) { info(`A tile number is a whole number from 0 to ${mask}`); return updateProps(); }
+    if (direct()) return selected(n, 0);
     if (changePart(now => ({ tile: now.tile & ~mask | n }))) syncGfxAndPalette();
     refreshGfx();
 });
@@ -722,7 +852,8 @@ function refreshGfx() {
     if (state.grid) gridLines(ink, w, h, size, GFX_COLS, GFX_ROWS);
     if (state.tile >= 0 && state.tile < GFX_COLS * GFX_ROWS) { ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(state.tile % GFX_COLS * size + 1, Math.floor(state.tile / GFX_COLS) * size + 1, size - 2, size - 2); }
     if (gfxHover >= 0 && gfxHover !== state.tile) { ink.strokeStyle = tone('gold-lit', 0.6); ink.lineWidth = 1; ink.strokeRect(gfxHover % GFX_COLS * size + 1, Math.floor(gfxHover / GFX_COLS) * size + 1, size - 2, size - 2); }
-    $('gfx-text').textContent = `The tiles in video memory that layer ${state.layer} can show, ${GFX_COLS} in a row, from tile ${hex(page, 3)}, in the colors of palette row ${state.row}. Tile ${hex(state.tile, 3)} is selected. A click gives the selected part of the metatile that tile.`;
+    $('gfx-text').textContent = shown.file && shown.mode !== 'blocks' ? `The tiles that ${shown.file.name} is drawn with, ${GFX_COLS} in a row, in the colors of palette row ${state.row}.${direct() ? ` Tile ${hex(state.tile, 3)} is selected. A click selects a tile to stamp.` : ''}`
+        : `The tiles in video memory that layer ${state.layer} can show, ${GFX_COLS} in a row, from tile ${hex(page, 3)}, in the colors of palette row ${state.row}. Tile ${hex(state.tile, 3)} is selected. A click gives the selected part of the metatile that tile.`;
 }
 {
     const canvas = $<HTMLCanvasElement>('gfx-canvas');
@@ -733,6 +864,7 @@ function refreshGfx() {
         const tile = at(e);
         if (tile < 0 || !shown) return;
         const { page, mask } = reach();
+        if (direct()) { selected(tile, 0); return info(pickedWords(tile, 0)); }
         state.tile = tile;
         // The part takes the tile, and the palette row that is selected
         changePart(now => { const to = tileFor(now.tile, page + tile, mask, page); if (to === undefined) info(`Layer ${state.layer} cannot show tile ${hex(page + tile, 3)}`); return to === undefined ? undefined : { tile: to, palette: state.row }; });
@@ -757,12 +889,14 @@ function refreshPalette() {
     ink.strokeStyle = tone('link'); ink.lineWidth = 2; ink.strokeRect(0, state.row * SWATCH, w, SWATCH);
     if (paletteHover >= 0 && paletteHover !== state.row) { ink.strokeStyle = tone('gold-lit', 0.6); ink.lineWidth = 1; ink.strokeRect(0, paletteHover * SWATCH, w, SWATCH); }
     const loaded = Array.from({ length: PAL_ROWS }, (_, r) => filled.subarray(r * PAL_COLS, (r + 1) * PAL_COLS).some(Boolean) ? r : -1).filter(r => r >= 0);
-    $('palette-text').textContent = `${PAL_ROWS} palette rows of ${PAL_COLS} colors. Row ${state.row} is selected. The scene loads the rows ${loaded.join(', ') || 'none'}. A click on a row gives it to the selected part of the metatile.`;
+    $('palette-text').textContent = `${PAL_ROWS} palette rows of ${PAL_COLS} colors. Row ${state.row} is selected. ${shown.file ? 'The chosen palette fills' : 'The scene loads'} the rows ${loaded.join(', ') || 'none'}. ${direct() ? 'A click on a row selects it to stamp with.' : shown.mode === 'tiles' ? 'A click on a row shows the tiles in its colors.' : 'A click on a row gives it to the selected part of the metatile.'}`;
 }
 /** A palette row is the selected one, and the selected part of the metatile takes it */
 function selectPalette(row: number) {
     state.row = row;
-    changePart(() => ({ palette: row }));
+    // Tiles alone, or tiles to stamp: they are shown in the colors of the row
+    if (direct() || shown?.mode === 'tiles') { repaintSheets(); updateProps(); refreshPicker(); if (shown?.still) showComposite(false); else view.redraw(); }
+    else changePart(() => ({ palette: row }));
     refreshGfx(); refreshPalette();
 }
 {
@@ -803,8 +937,13 @@ function after(change: Change) {
         else if (mine.length) {
             for (const i of mine) {
                 const map = layers[i]!.view;
-                if (change.cells.length > 1024) { planes[i] = planeOf(board, map, i + 1, scene.display.forced?.[i]); showComposite(false); continue; }
-                for (const { at } of change.cells) { const x = at % map.width, y = Math.floor(at / map.width); board.repaint(planes[i]!, map, i + 1, { x, y, width: 1, height: 1 }, scene.display.forced?.[i]); patch(i + 1, x, y); }
+                const plane = planes[i];
+                if (change.cells.length > 1024 || !plane) { if (plane) planes[i] = direct() ? { ...cellsPlane(board, map), missing: [...board.missing] } : planeOf(board, map, i + 1, scene.display.forced?.[i]); showComposite(false); continue; }
+                for (const { at } of change.cells) {
+                    const x = at % map.width, y = Math.floor(at / map.width);
+                    if (direct()) repaintCells(board, plane as Painted & { priority: Uint8Array }, map, { x, y, width: 1, height: 1 }); else board.repaint(plane, map, i + 1, { x, y, width: 1, height: 1 }, scene.display.forced?.[i]);
+                    patch(i + 1, x, y);
+                }
             }
             view.redraw();
         } else {
@@ -896,6 +1035,8 @@ type Kind = Load['kind'];
 const KINDS: Kind[] = ['map', 'blocks', 'tiles', 'palette', 'sprites'];
 const KIND_LABELS: Record<Kind, string> = { map: 'Tilemaps', blocks: 'Tilesets', tiles: 'Bitmaps', palette: 'Palettes', sprites: 'Sprites' };
 const KIND_WORDS: Record<Kind, string> = { map: 'tilemap', blocks: 'tileset', tiles: 'bitmap', palette: 'palette', sprites: 'sprites' };
+/** What a file alone is drawn with, in the words of the list */
+const ROLE_WORDS: Record<Role, string> = { blocks: 'Tileset', tiles: 'Bitmap', palette: 'Palette' };
 const KIND_SVG: Record<Kind, string> = {
     map: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx=".5" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
     blocks: '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="1" y="1" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><line x1="1" y1="5" x2="13" y2="5" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="1" y1="9" x2="13" y2="9" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="5" y1="1" x2="5" y2="13" stroke="currentColor" stroke-width=".8" opacity=".6"/><line x1="9" y1="1" x2="9" y2="13" stroke="currentColor" stroke-width=".8" opacity=".6"/></svg>',
@@ -922,7 +1063,34 @@ let importInto: { at: number; file: SceneFile; kind: Kind } | undefined;
 function buildAssets() {
     const dropdown = $('asset-dropdown'), o = open;
     if (!shown || !o) return void dropdown.replaceChildren(el('div', 'No scene loaded', { className: 'asset-empty' }));
-    const { scene, views, got } = shown, rows: HTMLElement[] = [];
+    const { scene, views, got } = shown, rows: HTMLElement[] = [], one = shown.file;
+    // A file alone: what it is drawn with is the visitor's choice, kept for this ROM and this file
+    if (one && rolesOf(one).length) {
+        const chosen = drawnWith.get(o.map.sha1, one.name), choose = (change: Partial<typeof chosen>) => { drawnWith.set(o.map.sha1, one.name, { ...drawnWith.get(o.map.sha1, one.name), ...change }); selectFile(one); };
+        rows.push(el('div', 'Drawn with', { className: 'asset-type-header' }));
+        for (const role of rolesOf(one)) {
+            const row = el('div', '', { className: 'asset-entry asset-choice' }), pick = document.createElement('select'), types = new Map<string, HTMLOptGroupElement>();
+            pick.title = `The ${ROLE_WORDS[role].toLowerCase()} that ${one.name} is drawn with`; pick.setAttribute('aria-label', pick.title); pick.dataset.role = role;
+            pick.append(el('option', '-- none --', { value: '' }));
+            for (const f of fitting(o.scan.files ?? [], role)) {
+                if (f.at === one.at) continue;
+                if (!types.has(f.type)) { const made = el('optgroup', '', { label: f.type }); types.set(f.type, made); pick.append(made); }
+                types.get(f.type)!.append(el('option', f.name, { value: f.name }));
+            }
+            pick.value = chosen[role] ?? '';
+            pick.addEventListener('change', () => choose({ [role]: pick.value || undefined }));
+            row.append(el('span', ROLE_WORDS[role], { className: 'asset-choice-label' }), pick);
+            if (role === 'palette') {
+                const at = document.createElement('select');
+                at.title = 'The palette row at which its colors begin'; at.disabled = !chosen.palette; at.setAttribute('aria-label', at.title); at.dataset.role = 'row';
+                at.append(...Array.from({ length: 16 }, (_, r) => el('option', `row ${r}`, { value: String(r) })));
+                at.value = String(chosen.row ?? 0);
+                at.addEventListener('change', () => choose({ row: Number(at.value) || undefined }));
+                row.append(at);
+            }
+            rows.push(row);
+        }
+    }
     for (const kind of KINDS) {
         // Each file once in its group, in the order the scene loads them
         const loads = scene.loads.filter((l, i, all) => l.kind === kind && all.findIndex(m => m.kind === kind && m.file === l.file) === i);
@@ -1029,7 +1197,7 @@ $('btn-pattern').addEventListener('click', () => {
 const ANCHORS: Record<string, Anchor> = { 'top-left': { x: 0, y: 0 }, 'top-center': { x: 0.5, y: 0 }, 'top-right': { x: 1, y: 0 }, 'middle-left': { x: 0, y: 0.5 }, 'middle-center': { x: 0.5, y: 0.5 }, 'middle-right': { x: 1, y: 0.5 }, 'bottom-left': { x: 0, y: 1 }, 'bottom-center': { x: 0.5, y: 1 }, 'bottom-right': { x: 1, y: 1 } };
 let anchor = 'top-right';
 /** A map made of whole blocks is sized in blocks, as the first Gaia Mapper did; any other one in cells */
-const sizeUnit = (map: TilemapView) => map.width % BLOCK === 0 && map.height % BLOCK === 0 ? BLOCK : 1;
+const sizeUnit = (map: TilemapView) => !direct() && map.width % BLOCK === 0 && map.height % BLOCK === 0 ? BLOCK : 1;
 function updateResizeInfo() {
     const map = activeMap(), w = parseInt($<HTMLInputElement>('resize-width').value, 10) || 0, h = parseInt($<HTMLInputElement>('resize-height').value, 10) || 0, node = $('resize-info'), bad = w < 1 || h < 1;
     // How much room a game has for a map, its files do not say: the first Gaia Mapper knew "max 32" of its one game
@@ -1091,7 +1259,10 @@ $('btn-export-image').addEventListener('click', () => {
 });
 
 // ---- The ROM ----
-$('scene-selector').addEventListener('change', () => { const index = parseInt($<HTMLSelectElement>('scene-selector').value, 10); if (!isNaN(index)) select(index); });
+$('scene-selector').addEventListener('change', () => {
+    const value = $<HTMLSelectElement>('scene-selector').value, file = value.startsWith(FILE) ? open?.scan.files?.find(f => f.name === value.slice(FILE.length)) : undefined, index = parseInt(value, 10);
+    if (file) selectFile(file); else if (!isNaN(index)) select(index);
+});
 $('rom-keep').addEventListener('click', async () => {
     if (!open) return;
     const button = $<HTMLButtonElement>('rom-keep'); button.disabled = true;
@@ -1112,9 +1283,13 @@ addEventListener('resize', () => { refreshPicker(); refreshGfx(); });
 async function follow() {
     const to = readLink(location.hash);
     if (!to) return;
-    if (open && open.map.game === to.game && open.map.region === to.region) { const at = to.scene ? open.ids.indexOf(to.scene) : -1; if (at >= 0 && at !== shown?.index) select(at); return; }
+    if (open && open.map.game === to.game && open.map.region === to.region) {
+        const at = to.scene ? open.ids.indexOf(to.scene) : -1, file = to.file ? open.scan.files?.find(f => f.name === to.file) : undefined;
+        if (at >= 0 && at !== shown?.index) select(at); else if (file && file.at !== shown?.file?.at) selectFile(file);
+        return;
+    }
     const entry = (await (await library)?.list().catch(() => []))?.find(e => e.game === to.game && e.region === to.region && e.copy);
-    if (entry) await openEntry(entry); else say('Open the ROM of this game to see the scene that the link names.');
+    if (entry) await openEntry(entry); else say(`Open the ROM of this game to see the ${to.file ? 'file' : 'scene'} that the link names.`);
 }
 addEventListener('hashchange', follow);
 fillShelf().then(follow);

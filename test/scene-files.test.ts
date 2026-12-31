@@ -10,8 +10,8 @@ const tileBytes = new Uint8Array(64 * 32), colorBytes = new Uint8Array(64);
 const game = (scenes?: any) => ({ id: 'made-up', region: 'us', code: {}, scenes, root: { scenes: { 3: { name: 'old_harbor' }, 4: { name: 'x', description: 'The Pier' } } }, files: new Map() }) as any;
 test('the scan gives the scenes of a game whose code has them, and says when it has none or another format', () => {
     assert.deepEqual(scanOf(undefined), { reads: 1, scenes: [] });
-    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game() }), { reads: 1, scenes: [] });
-    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game({ format: 2, step() { throw new Error('not asked'); } }) }), { format: 2, reads: 1, scenes: [] });
+    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game() }), { reads: 1, scenes: [], groups: undefined });
+    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game({ format: 2, step() { throw new Error('not asked'); } }) }), { format: 2, reads: 1, scenes: [], groups: undefined });
     const step = (entry: any) => entry?.name === 'put' ? { kind: 'tiles' as const, file: entry.parts[0].location, from: 0, to: 16, dest: 0, layers: 0 } : undefined;
     const chunks = [{ name: 'c', location: 0, parts: [{ label: 't', location: 0, objList: [{ location: 0x40, parts: [{ value: 3 }, [{ name: 'put', parts: [{ location: 0x900 }] }]] }, { location: 0x50, parts: [{ value: 4 }, [{ name: 'put', parts: [{ location: 0x901 }] }]] }] }] }];
     const scan = scanOf({ chunks, rom: new Uint8Array(4), game: game({ format: 1, step, metatile: { tile: 0xFF, marks: [{ name: 'us', mask: 0x100 }] } }) });

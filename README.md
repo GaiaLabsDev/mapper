@@ -6,7 +6,15 @@ This is the successor of gaia-mapper, built on the packages of [gaia-kit](https:
 
 ## Which games
 
-The page knows no game. A game has scenes when its code in gaia-games (`types/index.mjs`) exports `scenes` in a format the page reads; that code says what the scene commands load and where the display records are. A game without it gets a plain message. Today Illusion of Gaia, Soul Blazer and Robotrek have it, on `dev` of gaia-games. How a game gets it: [Scenes](https://github.com/GaiaLabsDev/gaia-kit/blob/dev/packages/core/docs/rom-mapping/20-scenes.md) in the mapping guide.
+The page knows no game. What it offers follows from the map of the game in gaia-games:
+
+| The map has | The page offers |
+|---|---|
+| No file with a view of a map, of tiles or of colors | A sentence and a link to the ROM explorer |
+| Such files | Each of them alone: the visitor chooses what it is drawn with |
+| Code that exports `scenes` (`types/index.mjs`) in a format the page reads | Scenes as the game loads them, and the files alone as well |
+
+The code of a game says what the scene commands load and where the display records are. Today Illusion of Gaia, Soul Blazer and Robotrek have it, on `dev` of gaia-games. How a game gets it: [Scenes](https://github.com/GaiaLabsDev/gaia-kit/blob/dev/packages/core/docs/rom-mapping/20-scenes.md) in the mapping guide.
 
 ## Work on it
 
@@ -71,6 +79,8 @@ With the keyboard alone: on the map the arrow keys move the cell marker, Enter s
 
 - **Opening a ROM**, the list of ROMs that the GaiaLabs tools share, and "Forget": on the start screen.
 - **Any game whose map describes its scenes**, not one game: the marks under Properties are those the game gives its metatiles, the picker has as many rows as the layer has metatiles, and the list of files follows what the scene loads.
+- **A file alone**: behind the scenes, the list offers every file of the map that has a view of a map, of tiles or of colors. In the list of files the visitor chooses the tileset, the bitmap, the palette and its row to draw it with; the page remembers that for the ROM and the file. Without a choice the cells show their numbers. A map whose cells name tiles is stamped with tiles; tiles and colors are shown. Links: `#game/region/file/name`.
+- **Scene groups**: where the map of a game puts its scenes in groups, the list has them, as gaia-mapper had.
 - **A file that cannot be written back** as it was read is greyed in the list, with the reason under it.
 - **Changed files** carry a dot in the list and a Discard button. Those of other scenes are listed at its end, with Export and Discard.
 - **A step that the format of its file cannot hold** is taken back, and the status bar says why. This replaces the limit of 32 blocks in Resize: the codec of the game knows what a map may be.
@@ -115,7 +125,8 @@ The icons of the four kinds of files had a color each in gaia-mapper. The theme 
 | `src/edit.ts` | The steps of the editor and their history: cells as one step, undo, redo, 200 steps; nudging a map |
 | `src/work.ts` | The store of changed files in the browser |
 | `src/worker.ts`, `src/scene-files.ts` | The game worker of `@gaialabs/library`, with the scan for scenes, the job that decodes the files of one, the job that writes a file back from its view, and the job that reads a file the visitor brings |
-| `src/link.ts` | Links: `#game/region/scene` |
+| `src/file-scene.ts` | A file alone: the scene that is made of it and of what the visitor chose, the painting of a map whose cells name tiles, the choices kept in the browser |
+| `src/link.ts` | Links: `#game/region/scene`, `#game/region/file/name` |
 | `src/mix.ts` | The words for the mix of the two layers, and the call of `compose` of `@gaialabs/view` |
 | `scripts/` | Build, check of the build, preview, theme |
 | `theme/` | A copy of the look of the GaiaLabs sites. Do not edit it here |
