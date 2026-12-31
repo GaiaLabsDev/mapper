@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.1 (2026-12-31)
+
+- Where the map of a game says that a scene shows layer 2 in front (the game puts it on BG1), the two layers are mixed that way, and the status line reads `Layer 2 over Layer 1`. No map that the page ships says so yet: Robotrek and Soul Blazer will, with their next release.
+
 ## 0.4.0 (2026-12-31)
 
 - More games. A game whose map describes no scenes yet opens too: the list offers each of its files that has a view of a map, of tiles or of colors, one at a time, in the same editor. The list of files asks what a file is drawn with (tileset, bitmap, palette and its row) and offers the fitting files of the map; the page remembers the choice for the ROM and the file. Without a choice the cells show their numbers, and with a bitmap alone, greys.

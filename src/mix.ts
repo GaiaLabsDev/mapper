@@ -10,6 +10,8 @@
 // would use them.
 import type { Display } from '@gaialabs/core';
 import { compose, type Picture, type Plane } from '@gaialabs/view';
+/** `swapped` is in the scene contract from the core after 1.5.1 on: the game shows layer 2 on BG1, so it is in front */
+type Shown = Pick<Display, 'registers' | 'forced'> & { swapped?: boolean };
 export type BlendKind = 'overlay' | 'additive' | 'average' | 'subtractive';
 type Pair = readonly [boolean, boolean];
 export interface Blend {
@@ -27,12 +29,16 @@ export interface Blend {
     fixedColorMath: boolean;
     /** Math only inside the color window, which is empty until code opens it: not drawn */
     windowGatedMath: boolean;
+    /** Layer 2 is on BG1: in front of layer 1 where both have the same priority */
+    swapped: boolean;
 }
 
+/** Bits 0 and 1 of a layer mask, exchanged */
+const exchanged = (mask: number) => mask & ~3 | (mask & 1) << 1 | mask >> 1 & 1;
 /** A scene without registers: both layers on the main screen, no color math */
 const PLAIN = { tm: 0x17, ts: 0, cgwsel: 0, cgadsub: 0 };
 
-export function blendOf(display: Pick<Display, 'registers' | 'forced'>): Blend {
+export function blendOf(display: Shown): Blend {
     const { tm, ts, cgwsel, cgadsub } = display.registers ?? PLAIN;
     const main: Pair = [!!(tm & 1), !!(tm & 2)], sub: Pair = [!!(ts & 1), !!(ts & 2)], math: Pair = [!!(cgadsub & 1), !!(cgadsub & 2)];
     const backdropMath = !!(cgadsub & 0x20), fromSub = !!(cgwsel & 2), subtract = !!(cgadsub & 0x80), half = !!(cgadsub & 0x40);
@@ -46,13 +52,14 @@ export function blendOf(display: Pick<Display, 'registers' | 'forced'>): Blend {
         forced: [!!display.forced?.[0], !!display.forced?.[1]],
         fixedColorMath: !fromSub && allowed && anyMath,
         windowGatedMath: fromSub && gate === 1 && anyMath && subHasLayer,
+        swapped: !!display.swapped,
     };
 }
 
 const KINDS: Record<BlendKind, string> = { overlay: 'Layer 1 over Layer 2', additive: 'Additive blend', average: 'Additive blend (half)', subtractive: 'Subtractive blend' };
 /** In the words of the first Gaia Mapper, for the status bar. @param present which layers the scene has a map for */
 export function describeBlend(blend: Blend, present: Pair): string {
-    let text = present[0] && present[1] ? KINDS[blend.kind] : 'Single layer';
+    let text = present[0] && present[1] ? blend.swapped && blend.kind === 'overlay' ? 'Layer 2 over Layer 1' : KINDS[blend.kind] : 'Single layer';
     if (blend.fixedColorMath) text += ' (fixed-color fade not shown)';
     if (blend.windowGatedMath) text += ' (color-window blend not shown)';
     for (const i of [0, 1]) if (present[i] && !blend.main[i] && !blend.sub[i]) text += `; layer ${i + 1} is not enabled in-game`;
@@ -62,12 +69,14 @@ export function describeBlend(blend: Blend, present: Pair): string {
 /**
  * The layers that are shown, mixed as the console would. One layer alone is shown as it is, whatever the game turns on.
  * The picture has the size of layer 1 when it is shown, and layer 2 repeats under it. Where no layer has a pixel the
- * picture stays clear, unless math changes the backdrop.
+ * picture stays clear, unless math changes the backdrop. The registers of a display are by layer: where the game shows
+ * layer 2 on BG1, the planes and the two lowest bits of the layer masks change places for the console.
  * @param words the 256 colors of the scene @returns nothing when no layer is shown
  */
-export function mixed(planes: readonly [Plane | undefined, Plane | undefined], shown: Pair, display: Pick<Display, 'registers'>, words: Uint16Array, part?: { left: number; top: number; width: number; height: number }): Picture | undefined {
+export function mixed(planes: readonly [Plane | undefined, Plane | undefined], shown: Pair, display: Shown, words: Uint16Array, part?: { left: number; top: number; width: number; height: number }): Picture | undefined {
     const first = shown[0] ? planes[0] : undefined, second = shown[1] ? planes[1] : undefined, size = first ?? second;
     if (!size) return;
-    const registers = first && second ? display.registers ?? PLAIN : { tm: 3 };
-    return compose([first, second], words, registers, { width: part?.width ?? size.width, height: part?.height ?? size.height, left: part?.left, top: part?.top, clear: true }).picture;
+    const byLayer = first && second ? display.registers ?? PLAIN : { tm: 3 }, swapped = !!display.swapped && !!first && !!second;
+    const registers = swapped ? { ...byLayer, tm: exchanged(byLayer.tm), ...'ts' in byLayer && { ts: exchanged(byLayer.ts), cgadsub: exchanged(byLayer.cgadsub) } } : byLayer;
+    return compose(swapped ? [second, first] : [first, second], words, registers, { width: part?.width ?? size.width, height: part?.height ?? size.height, left: part?.left, top: part?.top, clear: true }).picture;
 }

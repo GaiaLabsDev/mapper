@@ -65,3 +65,20 @@ test('one layer alone is shown as it is, layer 2 repeats under a larger layer 1,
     assert.equal(mixed([undefined, undefined], [true, true], {}, words), undefined);
     assert.equal(mixed([undefined, two], [true, true], {}, words)!.width, 8);
 });
+
+test('where the game shows layer 2 on BG1, layer 2 is in front, and the registers stay by layer', () => {
+    const one = plane(8, 8, 1, { holes: [1] }), two = plane(8, 8, 2, { holes: [1, 2] });
+    // Plain: layer 2 covers layer 1, which shows through its holes
+    const out = mixed([one, two], [true, true], { swapped: true }, words);
+    assert.deepEqual([pixel(out, 0), pixel(out, 2), pixel(out, 1)], [BLUE, RED, CLEAR]);
+    assert.equal(describeBlend(blendOf({ swapped: true }), [true, true]), 'Layer 2 over Layer 1');
+    assert.equal(describeBlend(blendOf({ swapped: true }), [true, false]), 'Single layer');
+    // By layer: layer 1 alone on the main screen stays layer 1, though it is BG2 for the console
+    const only = mixed([one, two], [true, true], { swapped: true, registers: { tm: 0x01, ts: 0, cgwsel: 0, cgadsub: 0 } }, words);
+    assert.deepEqual([pixel(only, 0), pixel(only, 2)], [RED, RED]);
+    // Layer 2 added to layer 1: math on layer 1 (bit 0), layer 2 on the sub screen (bit 1)
+    const added = mixed([one, two], [true, true], { swapped: true, registers: { tm: 0x01, ts: 0x02, cgwsel: 0x02, cgadsub: 0x01 } }, words);
+    assert.deepEqual(pixel(added, 0), [255, 0, 255, 255]);
+    // One layer alone is not touched by it
+    assert.deepEqual(pixel(mixed([one, two], [false, true], { swapped: true }, words), 0), BLUE);
+});

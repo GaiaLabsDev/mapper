@@ -121,6 +121,7 @@ The original opens scenes only. A game whose map describes no scenes yet has fil
 | 77 | The same: left panel and properties | None | new: the left panel offers the tiles of the chosen bitmap, 16 in a row, or their numbers. The properties are those of what is stamped next: tile, palette row, flips, priority. A field that the format of the file does not have is disabled | T |
 | 78 | A sheet of tiles, colors | None | new: shown on the map and in their panel, not changed; Import, Export and the picture work. Resize and nudge say `No tilemap loaded` | T |
 | 79 | A ROM whose map has no scenes and no file with a view, or that no map knows | None | new: a sentence on the start screen and a link to the ROM explorer | T |
+| 80 | The mix of the layers where the game shows layer 2 on BG1 | None: the original knows one game, which never does | new in 0.4.1: layer 2 is in front where both have the same priority, and the status line reads `Layer 2 over Layer 1` | C (`test/mix.test.ts`) |
 
 ## How interactions look
 
@@ -137,5 +138,5 @@ The original opens scenes only. A game whose map describes no scenes yet has fil
 | same | 44 |
 | fixed in 0.3.2 | 8 |
 | deliberate | 13 |
-| new | 13 |
+| new | 14 |
 | missing | 1 |
