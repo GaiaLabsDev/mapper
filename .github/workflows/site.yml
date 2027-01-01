@@ -1,11 +1,13 @@
-# Prepared and not in use yet: this repository is local, and the site has no place for the page.
-# Checks every pull request, and publishes what is on main. To rebuild after gaia-games changed on main, start it by hand.
+# Checks every pull request, and publishes what is on main.
+# The hourly run rebuilds it after gaia-games changed on main; it needs no secret there. To rebuild at once, start it by hand.
 name: Site
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
 
 permissions:
   contents: read
@@ -23,18 +25,25 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
+      - id: changed
+        if: github.event_name == 'schedule'
+        run: node scripts/changed.ts
+      - if: github.event_name != 'schedule' || steps.changed.outputs.build == 'true'
+        run: npm install --no-package-lock --no-audit --no-fund --ignore-scripts
       # The browser for the tests that use real input (test/input). Where Playwright has none for the system of the runner yet,
       # the tests take the Chrome that the runner brings (test/input/run.ts tries it next)
-      - run: npx playwright install --with-deps --only-shell chromium || echo "::warning::Playwright has no browser for this runner; the tests use the Chrome of the runner"
-      - run: npm run check
+      - if: github.event_name != 'schedule' || steps.changed.outputs.build == 'true'
+        run: npx playwright install --with-deps --only-shell chromium || echo "::warning::Playwright has no browser for this runner; the tests use the Chrome of the runner"
+      - if: github.event_name != 'schedule' || steps.changed.outputs.build == 'true'
+        run: npm run check
       - id: upload
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && (github.event_name != 'schedule' || steps.changed.outputs.build == 'true')
         uses: actions/upload-pages-artifact@v5
         with:
           path: dist

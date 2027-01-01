@@ -1,5 +1,10 @@
 # Changes
 
+## 0.4.3 (2027-01-01)
+
+- A user guide, `docs/guide.md`, which the Docs link of the toolbar opens: opening a ROM, scenes and single files, every control, mouse and keys, kept changes, import and export, and what to do when something is wrong. The README keeps what concerns work on the page.
+- The page is built again within the hour after `main` of gaia-games has changed (`scripts/changed.ts`), as the ROM explorer is.
+
 ## 0.4.2 (2027-01-01)
 
 - Built on `@gaialabs/core` 1.6.0: a scene script may go on at another place when it has ended, which is how Robotrek loads the tiles, colors and metatiles of most rooms. With the next maps of gaia-games, 480 of its 486 rooms are complete, where 78 were.
