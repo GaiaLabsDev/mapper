@@ -1,7 +1,7 @@
 {
   "name": "gaialabs-mapper",
   "private": true,
-  "version": "0.4.2",
+  "version": "0.4.3",
   "type": "module",
   "description": "Gaia Mapper: edit the scenes of your own SNES ROM, in the browser",
   "license": "GPL-3.0-or-later",

@@ -2,7 +2,7 @@
 
 A page that edits the scenes of your own SNES ROM: the map with both layers mixed as the game does it, its metatiles, the tiles in video memory and the colors. The ROM stays on the device; the page only fetches the public map of the game from [gaia-games](https://github.com/GaiaLabsDev/gaia-games).
 
-This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.3.0 the editor is laid out and behaves as gaia-mapper did: its code was the specification, and "The editor" below is its reference. Its colors and fonts are those of the GaiaLabs sites. What gaia-mapper did not have is listed under "What is added".
+This is the successor of gaia-mapper, built on the packages of [gaia-kit](https://github.com/GaiaLabsDev/gaia-kit). Since version 0.3.0 the editor is laid out and behaves as gaia-mapper did: its code was the specification, and the [user guide](docs/guide.md) is its reference. Its colors and fonts are those of the GaiaLabs sites. What gaia-mapper did not have is listed under "What is added".
 
 ## Which games
 
@@ -14,11 +14,11 @@ The page knows no game. What it offers follows from the map of the game in gaia-
 | Such files | Each of them alone: the visitor chooses what it is drawn with |
 | Code that exports `scenes` (`types/index.mjs`) in a format the page reads | Scenes as the game loads them, and the files alone as well |
 
-The code of a game says what the scene commands load and where the display records are. Today Illusion of Gaia, Soul Blazer and Robotrek have it, on `dev` of gaia-games. How a game gets it: [Scenes](https://github.com/GaiaLabsDev/gaia-kit/blob/dev/packages/core/docs/rom-mapping/20-scenes.md) in the mapping guide.
+The code of a game says what the scene commands load and where the display records are. Today Illusion of Gaia, Soul Blazer and Robotrek have it. How a game gets it: [Scenes](https://github.com/GaiaLabsDev/gaia-kit/blob/dev/packages/core/docs/rom-mapping/20-scenes.md) in the mapping guide.
 
 ## Work on it
 
-Node 24 or later. Until the versions in `package.json` are on npm, link the three packages from a checkout of gaia-kit that has them built, all three, so that there is one core:
+Node 24 or later. `npm install` takes the packages of gaia-kit from npm. To try a build of gaia-kit that is not released, link the three packages from a checkout that has them built, all three, so that there is one core:
 
 ```powershell
 npm install --no-save --no-package-lock ../gaia-kit/packages/core ../gaia-kit/packages/view ../gaia-kit/packages/library
@@ -34,64 +34,11 @@ npm install --no-save --no-package-lock ../gaia-kit/packages/core ../gaia-kit/pa
 
 To build with maps that are not on `main` yet, name a folder: `GAIA_GAMES=../gaia-games npm run build` (in PowerShell: `$env:GAIA_GAMES='../gaia-games'; npm run build`).
 
-Work on the branch `dev`. The workflow in `.github/workflows/site.yml` builds `main` and publishes it at https://gaialabsdev.github.io/mapper/; only User merges into `main`.
+Work on the branch `dev`. The workflow in `.github/workflows/site.yml` builds `main` and publishes it at https://gaialabsdev.github.io/mapper/; only User merges into `main`. Every hour it looks whether `main` of gaia-games has changed since the page was built (`scripts/changed.ts`), and builds it again if so.
 
 ## The editor
 
-A start screen opens a ROM; then the editor fills the window. A toolbar is on top, the metatiles of the edited layer on the left, the map in the middle, and on the right the tiles in video memory, the palette and the properties of the selected part of a metatile. A status bar below says where the pointer is and what happened.
-
-### Toolbar
-
-| Control | Does |
-|---|---|
-| Scene list | Loads a scene. Nothing is shown before one is chosen. A new scene starts with layer 1, both layers shown and an empty history |
-| **Layer N** | Opens the list of the scene's files: Tilemaps, Tilesets, Bitmaps, Palettes, and Sprites where a scene has them. Each row has Import and Export. A tilemap also has an eye, which shows or hides its layer (one layer always stays), and a pencil, which makes it the edited layer |
-| **Grid** | Lines every 16 pixels on the map, and between the cells of the side panels |
-| Block view | Marks in red the parts of metatiles that carry the first mark of the game (for the Quintet games: Block), on the map and in the picker |
-| Pattern | Pattern mode: drag over the map to select a region, then stamp it |
-| Resize | Width and height, the place that stays where it is (top right at first) and the count. A map of whole blocks of 16 cells is sized in blocks, any other one in cells |
-| Nudge | Moves the whole map by a number of cells, around the edges while Wrap is checked |
-| Export image | The map as it is shown, as a PNG |
-| ↶ ↷ | Undo and redo, 200 steps |
-| **ROM** | Not in gaia-mapper: the title of the ROM, a copy of it in the browser, and the way back to the start screen |
-| Docs | This page |
-
-### Mouse and keys
-
-| Where | Action | Does |
-|---|---|---|
-| Map | Wheel | Zooms at the pointer, from 0.25x to 32x. A scene starts fitted to the window, and is fitted again when the window changes |
-| Map | Middle button, or Shift and the left one | Moves the map |
-| Map | Left button, dragged | Fills the rectangle with the selected metatile when the button is let go; a preview shows it before. One step |
-| Map | Right button, or Ctrl and a click (the pointer shows a copy sign) | Picks the metatile there, and its part under the pointer |
-| Map | Right button, dragged | Selects a region as a pattern. It follows the pointer; a left drag tiles it over a region |
-| Picker | Left button | Selects a metatile (cyan box) and one of its four parts (orange box) |
-| Picker | Right button, dragged | Selects a block of metatiles as a pattern |
-| VRAM Tiles | Click | Gives the selected part that tile, and the selected palette row |
-| Palette | Click | Selects a row, and gives it to the selected part |
-| Properties | Checkboxes; Alt+H, Alt+V, Alt+P, Alt+B | Flips, priority and the marks of the game for the selected part |
-| Anywhere | Ctrl+Z; Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
-| Anywhere | Escape | Closes the open list |
-
-With the keyboard alone: on the map the arrow keys move the cell marker, Enter stamps there, I picks, plus and minus zoom; on the picker the arrow keys move the selection and the keys 1 to 4 choose the part. The side panels have their words as text for those who do not see the canvases, and two hidden fields set the tile number and the palette row.
-
-### What is added
-
-- **Opening a ROM**, the list of ROMs that the GaiaLabs tools share, and "Forget": on the start screen.
-- **Any game whose map describes its scenes**, not one game: the marks under Properties are those the game gives its metatiles, the picker has as many rows as the layer has metatiles, and the list of files follows what the scene loads.
-- **A file alone**: behind the scenes, the list offers every file of the map that has a view of a map, of tiles or of colors. In the list of files the visitor chooses the tileset, the bitmap, the palette and its row to draw it with; the page remembers that for the ROM and the file. Without a choice the cells show their numbers. A map whose cells name tiles is stamped with tiles; tiles and colors are shown. Links: `#game/region/file/name`.
-- **Scene groups**: where the map of a game puts its scenes in groups, the list has them, as gaia-mapper had.
-- **A file that cannot be written back** as it was read is greyed in the list, with the reason under it.
-- **Changed files** carry a dot in the list and a Discard button. Those of other scenes are listed at its end, with Export and Discard.
-- **A step that the format of its file cannot hold** is taken back, and the status bar says why. This replaces the limit of 32 blocks in Resize: the codec of the game knows what a map may be.
-
-A change belongs to a file, not to a scene: to the map of the layer, or to the sheet that put the metatile there (when two sheets fill the same place, the later one). Scenes that load the same file show the same change. Only a file that can be exported can be changed. After every step the worker writes the file with its codec; a step that the format cannot hold, such as a size that is not made of whole pages, is taken back with the reason.
-
-Changed files are kept in this browser for the ROM they belong to (its SHA-1), in a store of the page's own, and are back when the ROM is opened again; the status bar says so. Forgetting a ROM deletes them, after a warning.
-
-**Import** reads a file in its extracted form with the codec of the file it replaces, and refuses one that does not decode or would not be written back as it is. It is one step that Undo takes back. **Export** asks where to save in browsers that can (Chrome, Edge); elsewhere the file goes to the downloads, and the status bar says why.
-
-Asset deltas are not offered: the delta functions of `@gaialabs/core` read and write folders with Node, so they do not run in a page.
+How to use the page is in the [user guide](docs/guide.md): opening a ROM, scenes and single files, every control, mouse and keys, kept changes, import and export, and what to do when something is wrong. The Docs link of the toolbar opens it.
 
 ### Look
 
@@ -128,9 +75,10 @@ The icons of the four kinds of files had a color each in gaia-mapper. The theme 
 | `src/file-scene.ts` | A file alone: the scene that is made of it and of what the visitor chose, the painting of a map whose cells name tiles, the choices kept in the browser |
 | `src/link.ts` | Links: `#game/region/scene`, `#game/region/file/name` |
 | `src/mix.ts` | The words for the mix of the two layers, and the call of `compose` of `@gaialabs/view` |
-| `scripts/` | Build, check of the build, preview, theme |
+| `scripts/` | Build, check of the build, preview, theme, and the question of the hourly run whether gaia-games has changed |
 | `theme/` | A copy of the look of the GaiaLabs sites. Do not edit it here |
 | `test/` | Tests, on made-up data; `test/input` drives the page in a browser |
+| `docs/guide.md` | The user guide, which the Docs link opens |
 | `docs/parity.md` | Every interaction of gaia-mapper, and how this editor stands to it |
 
 ## Rules
