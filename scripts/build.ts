@@ -26,7 +26,7 @@ await Promise.all([
     bundle({ main: 'src/main.ts', 'look-worker': 'src/worker.ts', 'copy-worker': '@gaialabs/library/copy-worker' }, dist, { cwd: root }),
     bundleCode(folders, dist, { cwd: root }),
 ]);
-for (const file of ['index.html', 'style.css']) cpSync(join(root, 'src', file), join(dist, file));
+for (const file of ['index.html', 'style.css', 'editor.css']) cpSync(join(root, 'src', file), join(dist, file));
 cpSync(join(root, 'theme'), join(dist, 'theme'), { recursive: true, filter: file => !file.endsWith('README.md') });
 // What is deployed
 {

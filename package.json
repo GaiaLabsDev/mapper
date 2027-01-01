@@ -1,9 +1,9 @@
 {
   "name": "gaialabs-mapper",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.4.2",
   "type": "module",
-  "description": "The GaiaLabs map viewer: the scenes of your own SNES ROM, in the browser",
+  "description": "Gaia Mapper: edit the scenes of your own SNES ROM, in the browser",
   "license": "GPL-3.0-or-later",
   "engines": {
     "node": ">=24"
@@ -14,13 +14,15 @@
     "theme": "node scripts/theme.ts",
     "type-check": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
-    "check": "npm run type-check && npm test && npm run build && node scripts/check.ts"
+    "check": "npm run type-check && npm test && npm run build && node scripts/check.ts && npm run test:input",
+    "test:input": "node test/input/run.ts"
   },
   "devDependencies": {
-    "@gaialabs/core": "1.5.0",
+    "@gaialabs/core": "1.6.0",
     "@gaialabs/library": "0.1.0",
-    "@gaialabs/view": "0.4.0",
+    "@gaialabs/view": "0.5.0",
     "@types/node": "24.10.1",
+    "playwright": "1.66.1",
     "rolldown": "1.6.0",
     "typescript": "7.1.2"
   }

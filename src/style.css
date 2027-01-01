@@ -1,4 +1,5 @@
-/* Layout of this page only. Colors, fonts and parts (gl-) come from theme/theme.css; test/page.test.ts checks that no other color is used here. */
+/* The start screen, where a ROM is opened. Colors, fonts and parts (gl-) come from theme/theme.css; test/page.test.ts
+   checks that no other color is used here. The editor itself has the look of the first Gaia Mapper: editor.css. */
 *{min-width:0}
 html,body{height:100%}
 body{font-size:1rem;line-height:1.55;overflow:hidden}
@@ -8,7 +9,6 @@ h1,h2,h3{overflow-wrap:anywhere}
 p{margin:.5rem 0}
 .fine{color:var(--gl-dim);font-size:.94rem}
 [hidden]{display:none!important}
-button:not(.gl-button){font:inherit;color:inherit;cursor:pointer}
 .gl-button{flex:none;white-space:nowrap}
 
 /* A file field is hidden; its label is the button, and takes the focus for it */
@@ -16,54 +16,15 @@ button:not(.gl-button){font:inherit;color:inherit;cursor:pointer}
 .file:focus-visible+label{outline:3px solid var(--gl-pointer);outline-offset:3px}
 
 .gl-bar{position:relative;flex-wrap:wrap;gap:.4rem 1rem;padding:.5rem max(1rem,env(safe-area-inset-left))}
-.gl-bar h1{display:flex;align-items:center;gap:.8rem;margin:0;font-size:1.1rem;text-shadow:none;white-space:nowrap}
+.gl-bar h1{display:flex;align-items:center;gap:.8rem;margin:0 auto 0 0;font-size:1.1rem;text-shadow:none;white-space:nowrap}
 .gl-bar h1 a{display:block;text-decoration:none;border:0;background:none}.gl-bar h1 img{display:block}
-#game{margin:0 auto 0 0}
-#tools{display:flex;flex-wrap:wrap;gap:.5rem;background:none;align-items:center}#tools .gl-button{--x:.8rem}
+#tools{display:flex;flex-wrap:wrap;gap:.5rem;background:none;align-items:center}
 .theme{display:flex;gap:.4rem;align-items:center;font-size:.94rem}
 
 #start{overflow:auto;padding:1rem;display:grid;place-items:start center}
 #start>.gl-window{width:min(44rem,100%)}
 #shelf ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.9rem}
-
-#work{min-height:0;display:grid;grid-template-columns:minmax(12rem,17rem) minmax(0,1fr) minmax(16rem,24rem);background:var(--gl-bg);color:var(--gl-ink)}
-#scenes{min-height:0;display:flex;flex-direction:column;gap:.4rem;padding:.7rem;border-right:2px solid var(--gl-line)}
-#scenes label{font-weight:700}
-#scene{flex:1;min-height:8rem;width:100%;padding:0}#scene option{padding:.25rem .5rem}
-#view{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
-#bar{display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;align-items:center;padding:.4rem .8rem}
-#bar h2{margin:0 auto 0 0;font-size:1.1rem}
-#layers{display:flex;gap:1rem;align-items:center;margin:0;padding:0;border:0}#layers legend{float:left;padding:0 .8rem 0 0;font-weight:700}
-#layers label{display:flex;gap:.4rem;align-items:center;min-height:44px}
-.zoom{display:flex;align-items:center;gap:2px}
-.zoom button{min-width:44px;min-height:44px;padding:0 .8rem;border:2px solid var(--gl-line);background:var(--gl-raised);font-weight:700}.zoom button:hover{background:var(--gl-soft)}
-#zoom{min-width:4rem;padding-left:.6rem;font:.94rem var(--gl-label)}
-#stage{display:block;width:100%;height:100%;background:var(--gl-navy);touch-action:none;cursor:crosshair}
-#stage:focus-visible{outline:3px solid var(--gl-gold)!important;outline-offset:-3px}
-#view[aria-busy=true] #stage{opacity:.5}
-#about{margin:0;padding:.4rem .8rem;min-height:2.4rem}
-#panel{min-height:0;overflow:auto;padding:.4rem .7rem 2rem;border-left:2px solid var(--gl-line)}
-#panel>details{border-bottom:2px solid var(--gl-line);padding:.2rem 0 .6rem}
-#panel summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-#panel>details>summary{font-family:var(--gl-label);font-size:1.05rem}
-.scroll{overflow:auto;max-height:22rem}
-.sheet{display:block;image-rendering:pixelated;background:var(--gl-navy)}
-table{border-collapse:collapse;font-size:.94rem;width:100%}
-th,td{padding:.15rem .5rem .15rem 0;text-align:left;vertical-align:top;white-space:nowrap}
-#colors-list{columns:2;font:.94rem var(--gl-code);padding-left:2.4rem}
-#colors-list i{display:inline-block;width:.85rem;height:.85rem;margin-right:.4rem;vertical-align:-.1rem;box-shadow:0 0 0 1px var(--gl-dim)}
-#map-text pre{font:.8rem/1.3 var(--gl-code);overflow:auto;max-height:20rem;margin:.3rem 0 1rem}
-#note{margin:0;padding:0 .8rem .4rem}#note:empty{display:none}
-#exports{list-style:none;margin:0;padding:0;font-size:.94rem}#exports li{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;min-height:44px}
-#panel h3{font-size:1rem;margin:.8rem 0 0}
-#skipped{padding-left:1.2rem;font-size:.94rem}
-#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#shelf li{display:flex;gap:.3rem}
 body.drop::after{content:"Drop the ROM to open it";position:fixed;inset:0;z-index:9;display:grid;place-items:center;font:1.4rem var(--gl-label);background:var(--gl-scrim);color:var(--gl-on-dark);border:4px dashed var(--gl-gold)}
-
-@media(max-width:60rem){
-  body{overflow:auto}#page{height:auto;min-height:100dvh}
-  #work{grid-template-columns:1fr}
-  #scenes{border-right:0;border-bottom:2px solid var(--gl-line)}#scene{flex:none;height:9rem}
-  #stage{height:70dvh}
-  #panel{border-left:0;border-top:2px solid var(--gl-line);overflow:visible}
-}
+body.editing #page,body.editing>.gl-r{display:none!important}
+dialog{max-width:min(32rem,90vw);padding:1rem 1.2rem;border:2px solid var(--gl-line);background:var(--gl-raised);color:var(--gl-ink)}dialog h2{margin:0 0 .5rem;font-size:1.1rem;text-shadow:none}dialog .resize-actions{display:flex;gap:.6rem;justify-content:flex-end}

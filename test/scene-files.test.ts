@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as core from '@gaialabs/core';
-import { encodeFile, filesOf, saveOf, scanOf } from '../src/scene-files.ts';
+import { decodeFile, encodeFile, filesOf, saveOf, scanOf } from '../src/scene-files.ts';
 
 const TILES = 0x100, COLORS = 0x200;
 const tileBytes = new Uint8Array(64 * 32), colorBytes = new Uint8Array(64);
@@ -10,8 +10,8 @@ const tileBytes = new Uint8Array(64 * 32), colorBytes = new Uint8Array(64);
 const game = (scenes?: any) => ({ id: 'made-up', region: 'us', code: {}, scenes, root: { scenes: { 3: { name: 'old_harbor' }, 4: { name: 'x', description: 'The Pier' } } }, files: new Map() }) as any;
 test('the scan gives the scenes of a game whose code has them, and says when it has none or another format', () => {
     assert.deepEqual(scanOf(undefined), { reads: 1, scenes: [] });
-    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game() }), { reads: 1, scenes: [] });
-    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game({ format: 2, step() { throw new Error('not asked'); } }) }), { format: 2, reads: 1, scenes: [] });
+    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game() }), { reads: 1, scenes: [], groups: undefined });
+    assert.deepEqual(scanOf({ chunks: [], rom: new Uint8Array(4), game: game({ format: 2, step() { throw new Error('not asked'); } }) }), { format: 2, reads: 1, scenes: [], groups: undefined });
     const step = (entry: any) => entry?.name === 'put' ? { kind: 'tiles' as const, file: entry.parts[0].location, from: 0, to: 16, dest: 0, layers: 0 } : undefined;
     const chunks = [{ name: 'c', location: 0, parts: [{ label: 't', location: 0, objList: [{ location: 0x40, parts: [{ value: 3 }, [{ name: 'put', parts: [{ location: 0x900 }] }]] }, { location: 0x50, parts: [{ value: 4 }, [{ name: 'put', parts: [{ location: 0x901 }] }]] }] }] }];
     const scan = scanOf({ chunks, rom: new Uint8Array(4), game: game({ format: 1, step, metatile: { tile: 0xFF, marks: [{ name: 'us', mask: 0x100 }] } }) });
@@ -42,6 +42,11 @@ test('the files of a scene are decoded once each, and a load that cannot be show
     assert.deepEqual([out.name, out.bytes], ['tiles.bin', tileBytes]);
     await assert.rejects(encodeFile({ file: 'plain', view: got.files[0][1].view }, desk), /names no view/);
     await assert.rejects(encodeFile({ file: 'none', view: got.files[0][1].view }, desk), /no file called none/);
+    // A file that the visitor brings is read as the file of that name, and refused when it is not one
+    const brought = await decodeFile({ file: 'tiles', bytes: out.bytes }, desk);
+    assert.deepEqual(brought, got.files[0][1].view);
+    await assert.rejects(decodeFile({ file: 'none', bytes: out.bytes }, desk), /no file called none/);
+    await assert.rejects(decodeFile({ file: 'plain', bytes: out.bytes }, desk), /names no view/);
     assert.deepEqual(got.skipped.map(s => [s.name, s.why]), [['colors', 'Its view is palette; blocks need tilemap'], ['plain', 'The map names no view for it'], [undefined, 'The map has no file at this place']]);
     await assert.rejects(filesOf({ at: 0, name: '', display: { shifted: true }, loads: [] }, { ...desk, game: Promise.resolve(undefined) }), /no map for this ROM/);
 });
