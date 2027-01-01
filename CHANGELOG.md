@@ -1,5 +1,9 @@
 # Changes
 
+## 0.4.2 (2027-01-01)
+
+- Built on `@gaialabs/core` 1.6.0: a scene script may go on at another place when it has ended, which is how Robotrek loads the tiles, colors and metatiles of most rooms. With the next maps of gaia-games, 480 of its 486 rooms are complete, where 78 were.
+
 ## 0.4.1 (2026-12-31)
 
 - Where the map of a game says that a scene shows layer 2 in front (the game puts it on BG1), the two layers are mixed that way, and the status line reads `Layer 2 over Layer 1`. No map that the page ships says so yet: Robotrek and Soul Blazer will, with their next release.

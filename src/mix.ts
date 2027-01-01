@@ -10,8 +10,7 @@
 // would use them.
 import type { Display } from '@gaialabs/core';
 import { compose, type Picture, type Plane } from '@gaialabs/view';
-/** `swapped` is in the scene contract from the core after 1.5.1 on: the game shows layer 2 on BG1, so it is in front */
-type Shown = Pick<Display, 'registers' | 'forced'> & { swapped?: boolean };
+type Shown = Pick<Display, 'registers' | 'forced' | 'swapped'>;
 export type BlendKind = 'overlay' | 'additive' | 'average' | 'subtractive';
 type Pair = readonly [boolean, boolean];
 export interface Blend {
